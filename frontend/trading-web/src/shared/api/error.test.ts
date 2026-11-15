@@ -116,3 +116,32 @@ describe("networkApiError · decodeApiError", () => {
     expect(error.rawMessage).toContain("account.deposit")
   })
 })
+
+// P5: 오류 원문 속 계좌번호·토큰은 화면에 닿기 전에 가린다(EDGE-05 ↔ RULE-11)
+describe("rawMessage 가림 (P5)", () => {
+  it("trading-api 본문 message 의 계좌번호를 가린다", () => {
+    const error = normalizeApiError(500, {
+      status: 500,
+      code: "KIS_ERROR",
+      message: "계좌 12345678-01 잔고 조회 실패",
+    })
+    expect(error.rawMessage).toBe("계좌 12****78-01 잔고 조회 실패")
+  })
+
+  it("JSON 아닌 본문(문자열)의 Bearer 토큰을 가린다", () => {
+    const error = normalizeApiError(502, "upstream said: Bearer abc123DEF456ghi789")
+    expect(error.rawMessage).toBe("upstream said: Bearer ********")
+  })
+
+  it("FastAPI detail 의 키=값 비밀을 가린다", () => {
+    const error = normalizeApiError(401, { detail: "appkey=PSabc123xyz 거부" })
+    expect(error.rawMessage).toBe("appkey=******** 거부")
+  })
+
+  it("길이 상한으로 자르기 전에 가려서 잘린 토큰이 새지 않는다", () => {
+    const token = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+    const body = `${"x ".repeat(240)}${token}`
+    const error = normalizeApiError(500, body)
+    expect(error.rawMessage).not.toContain("A1b2C3d4")
+  })
+})

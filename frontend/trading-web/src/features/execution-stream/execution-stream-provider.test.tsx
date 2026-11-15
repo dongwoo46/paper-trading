@@ -1,0 +1,155 @@
+import { within } from "@testing-library/dom"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { EXECUTION_EVENT_DATA } from "@/test/fixtures/backend-responses"
+import { FakeEventSource } from "@/test/fake-event-source"
+import { click } from "@/test/interact"
+import { cleanup, render } from "@/test/render"
+
+import {
+  ExecutionStreamProvider,
+  useExecutionStreamStatus,
+} from "./execution-stream-provider"
+
+function StatusProbe() {
+  return <p>연결 {useExecutionStreamStatus()}</p>
+}
+
+async function mount() {
+  const queryClient = new QueryClient()
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+  const container = await render(
+    <QueryClientProvider client={queryClient}>
+      <ExecutionStreamProvider createSource={(url) => new FakeEventSource(url)}>
+        <StatusProbe />
+      </ExecutionStreamProvider>
+    </QueryClientProvider>
+  )
+  return { view: within(container), invalidate }
+}
+
+async function receive(data: string) {
+  await act(async () => {
+    FakeEventSource.latest.emit("execution", data)
+  })
+}
+
+const withEvent = (changes: [string, string][]) =>
+  changes.reduce((data, [from, to]) => data.replace(from, to), EXECUTION_EVENT_DATA)
+
+beforeEach(() => {
+  FakeEventSource.reset()
+})
+
+afterEach(async () => {
+  await cleanup()
+  vi.useRealTimers()
+})
+
+describe("ExecutionStreamProvider — 체결 토스트(v3 §2-7)", () => {
+  it("체결을 받으면 «매수 체결» 토스트에 종목 코드·수량·가격·주문 번호를 보인다", async () => {
+    const { view } = await mount()
+
+    await receive(EXECUTION_EVENT_DATA)
+
+    const region = within(view.getByRole("region", { name: "체결 알림" }))
+    expect(region.getByText("매수 체결")).toBeTruthy()
+    expect(region.getByText("005930 10 @ 71,000.5000원")).toBeTruthy()
+    expect(region.getByText("주문 번호 7")).toBeTruthy()
+  })
+
+  it("종목명이 있으면 코드 대신 종목명을, 매도는 «매도 체결», 원화 밖은 «$» 로 보인다", async () => {
+    const { view } = await mount()
+
+    await receive(
+      withEvent([
+        ['"tickerName":null', '"tickerName":"Apple"'],
+        ['"side":"BUY"', '"side":"SELL"'],
+        ['"currency":"KRW"', '"currency":"USD"'],
+        ['"price":"71000.5000"', '"price":"190.25"'],
+      ])
+    )
+
+    expect(view.getByText("매도 체결")).toBeTruthy()
+    expect(view.getByText("Apple 10 @ $190.25")).toBeTruthy()
+  })
+
+  it("토스트는 최대 5개이고 넘치면 가장 오래된 것부터 사라진다", async () => {
+    const { view } = await mount()
+
+    for (const orderId of [1, 2, 3, 4, 5, 6]) {
+      await receive(withEvent([['"orderId":7', `"orderId":${orderId}`]]))
+    }
+
+    expect(view.getAllByRole("button", { name: "체결 알림 닫기" })).toHaveLength(5)
+    expect(view.queryByText("주문 번호 1")).toBeNull()
+    expect(view.getByText("주문 번호 6")).toBeTruthy()
+  })
+
+  it("4.5초 뒤 자동으로 닫힌다", async () => {
+    vi.useFakeTimers()
+    const { view } = await mount()
+    await receive(EXECUTION_EVENT_DATA)
+
+    await act(async () => {
+      vi.advanceTimersByTime(4499)
+    })
+    expect(view.getByText("매수 체결")).toBeTruthy()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(view.queryByText("매수 체결")).toBeNull()
+  })
+
+  it("닫기 버튼으로 수동으로 닫는다", async () => {
+    const { view } = await mount()
+    await receive(EXECUTION_EVENT_DATA)
+
+    await click(view.getByRole("button", { name: "체결 알림 닫기" }))
+
+    expect(view.queryByText("매수 체결")).toBeNull()
+  })
+
+  it("해석 못 할 이벤트는 조용히 버리지 않고 안내 토스트를 보인다", async () => {
+    const { view, invalidate } = await mount()
+
+    await receive("not json")
+
+    expect(view.getByText("체결 알림을 해석하지 못했습니다")).toBeTruthy()
+    expect(invalidate).toHaveBeenCalled()
+  })
+})
+
+describe("ExecutionStreamProvider — 무효화·연결 상태", () => {
+  it("체결 수신마다 주문·포지션 쿼리를 무효화한다", async () => {
+    const { invalidate } = await mount()
+
+    await receive(EXECUTION_EVENT_DATA)
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["positions"] })
+  })
+
+  it("연결 상태를 아래로 내려준다(연결 중 → 열림 → 재연결 중)", async () => {
+    const { view } = await mount()
+    expect(view.getByText("연결 connecting")).toBeTruthy()
+
+    await act(async () => FakeEventSource.latest.open())
+    expect(view.getByText("연결 open")).toBeTruthy()
+
+    await act(async () => FakeEventSource.latest.failRetrying())
+    expect(view.getByText("연결 reconnecting")).toBeTruthy()
+  })
+
+  it("정리하면 연결을 닫는다", async () => {
+    await mount()
+    const source = FakeEventSource.latest
+
+    await cleanup()
+
+    expect(source.closed).toBe(true)
+  })
+})

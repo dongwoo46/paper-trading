@@ -1,3 +1,5 @@
+import { redactSensitiveText } from "@/shared/lib/redact"
+
 import type { DecodeError } from "./decode"
 
 export type ApiErrorKind = "http" | "network" | "decode"
@@ -54,8 +56,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asText = (value: unknown): string | null =>
   typeof value === "string" ? value : null
 
+// 가림 먼저, 자른 뒤에는 토큰 일부만 남아 모양 검사를 빠져나감(P5)
 function clip(text: string | null): string | null {
-  return text === null ? null : text.slice(0, RAW_MESSAGE_LIMIT)
+  return text === null ? null : redactSensitiveText(text).slice(0, RAW_MESSAGE_LIMIT)
 }
 
 // FastAPI 검증 오류 항목의 input(요청 값) 유출 방지로 msg 만 사용

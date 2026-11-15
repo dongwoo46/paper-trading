@@ -7,7 +7,7 @@
 | 기능 | `trading-web-shadcn-rebuild` |
 | 브랜치 | `feature/trading-web-shadcn-rebuild` |
 | 갱신일 | 2026-11-15 |
-| 전체 상태 | step-2(경계 계층) 완료 — 다음은 step-3(공통 셸) |
+| 전체 상태 | step-3(공통 셸) 구현·리뷰 수정 완료(커밋 전 검토 대기) — 다음은 step-4(원장 화면) |
 
 ## 1. 현재 위치
 
@@ -19,7 +19,7 @@
 |---|---|---|---|---|
 | 1 | 교체 골격 | 완료 | steps/step-1.md | 옛 앱 삭제 + shadcn base-nova 골격 한 커밋. build·lint·test 통과 |
 | 2 | 경계 계층 | 완료 | steps/step-2.md | 무손실 파싱·디코더·오류 정규화·금융 값 유틸 6종. build·lint·test 통과(Node 20.19.0 포함) |
-| 3 | 공통 셸 | 대기 |  |  |
+| 3 | 공통 셸 | 완료 | steps/step-3.md | 라우트 7개·내비·상단 바·체결 SSE 토스트·4상태 틀·서랍·테마, P5 가림. build·lint·test 통과(Node 20.19.0 포함). 커밋 전 |
 | 4 | 원장 화면 | 대기 |  | 계좌·포지션, 주문 |
 | 5 | 조회 화면 | 대기 |  | 거래 내역, 포트폴리오, 홈 |
 | 6 | 0단계 화면 | 대기 |  | 브로커 연동, 수집 현황·구독 관리 |
@@ -59,6 +59,8 @@
 | 2026-11-15 | DEC-02~09 추천안 A 반영: feature-spec(RULE-03 좌표 예외·RULE-12 축소·EDGE-10 숨김·§4·§5·§7·§11), v3(§3~§10, §11 «API 대기» 신설), open-questions(FLAG-08 닫음, FLAG-16~21 추가), development-plan(§0·§1 🔴→🟡·§2 D9·D11·D12·D17·§3·§5·§6·§8-2 결정 열) | 사용자 팝업 답(코디네이터 전달) |
 | 2026-11-15 | DEC-01 사용자 승인(삭제·골격 진행). step-1 중 D15(a) 일치 1건(`.gitignore`)으로 멈춤 → 사용자 결정: (a) 검사 범위를 `src/` 로 한정(예외 목록 없음, `.gitignore` 유지), (b) CSS 변수 `generatorStandardNames` 42개 분리·금지 65개 승인. step-1 완료 | 생성기 산출물 `.gitignore` 가 옛 파일과 같은 blob, 계획 D15 문구는 «새 src» |
 | 2026-11-15 | step-2(경계 계층) 완료. 안전 정수 변환을 `src/shared/lib/safe-integer.ts` 에 두고 float 허용 목록을 이 파일 + `chart-coordinate.ts` 로 확정. 계획 밖 가정 5건은 steps/step-2.md §8 | development-plan §5 2단계, 설계 승인 2026-11-15 |
+| 2026-11-15 | step-3(공통 셸) 구현 완료. react-router 는 Node 20 엔진 때문에 7.18.5 로 고정, 오류 원문 가림(P5) 반영, 계획 밖 가정은 steps/step-3.md §8 | development-plan §5 3단계, 설계 승인 2026-11-15 |
+| 2026-11-15 | step-3 리뷰 should-fix 9건(T1~T9) 수정(사용자 결정): 오류 원문 가림 보강, 데이터 기준 시각·수집 점·SSE 재연결 보강, 저장소 차단 대비, 선택 상자 유지, 재요청 시험. 방식과 근거는 steps/step-3.md §8 | review/panel.md T1~T9 |
 
 ## 4. 막힘·이슈
 
