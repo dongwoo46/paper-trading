@@ -5,6 +5,13 @@ export const queryKeys = {
   accounts: ["accounts"] as const,
   kisWsHealth: ["kis-ws-health"] as const,
   subscriptionStatus: ["subscription-status"] as const,
+  // 수집 현황 KIS 소스 카드, 라우팅은 모드마다 한 요청
+  routingStatus: (mode: string) => ["routing-status", mode] as const,
+  ingestHealth: ["orderbook-ingest-health"] as const,
+  // 구독 관리, scopeKey(소스·KIS 모드)가 키에 들어가 소스 전환 중 옛 응답이 새 소스 화면을 덮지 못함
+  subscriptionList: (scopeKey: string) => ["subscription-list", scopeKey] as const,
+  subscriptionCatalog: (scopeKey: string, query: string, market: string) =>
+    ["subscription-catalog", scopeKey, query, market] as const,
   orders: (accountId: number) => ["orders", accountId] as const,
   // «orders» 로 시작해 체결·주문 성공 때의 주문 무효화에 함께 걸림
   openOrders: (accountId: number) => ["orders", accountId, "open"] as const,
@@ -36,6 +43,13 @@ export const accountLedgerKeys = (accountId: number) =>
     queryKeys.positions(accountId),
     queryKeys.accountDetail(accountId),
     queryKeys.accountCards,
+  ] as const
+
+/** 구독 변경 성공 뒤 그 소스의 목록과 카탈로그(구독 여부 표시)를 다시 받는 키 앞부분 */
+export const subscriptionInvalidationRoots = (scopeKey: string) =>
+  [
+    ["subscription-list", scopeKey],
+    ["subscription-catalog", scopeKey],
   ] as const
 
 /** 체결 수신 때 무효화하는 계좌별 키의 공통 앞부분, 체결은 예수금·홀드 금액도 바꿈 */

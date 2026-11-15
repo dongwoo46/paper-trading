@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 
 import { EXECUTION_INVALIDATION_ROOTS } from "@/shared/api/query-keys"
 
@@ -8,12 +8,13 @@ import {
   type EventSourceLike,
   type StreamStatus,
 } from "./connect-execution-stream"
-import { toastContentFromData } from "./execution-toast"
+import { toastContentFromData, type ToastContent } from "./execution-toast"
 import { ToastRegion } from "./toast-region"
 import { useToastList } from "./use-toast-list"
 
 const StatusContext = createContext<StreamStatus>("connecting")
 const CountContext = createContext(0)
+const PushContext = createContext<((content: ToastContent) => void) | null>(null)
 
 const browserEventSource = (url: string): EventSourceLike => new EventSource(url)
 
@@ -32,6 +33,8 @@ export function ExecutionStreamProvider({
   const [status, setStatus] = useState<StreamStatus>("connecting")
   const [executionCount, setExecutionCount] = useState(0)
   const { toasts, push, dismiss } = useToastList()
+  // 화면이 올리는 알림은 notice 종류로 찍어 체결 칸(최대 5개)을 나눠 쓰지 않게 함
+  const pushNotice = useCallback((content: ToastContent) => push({ ...content, kind: "notice" }), [push])
 
   useEffect(
     () =>
@@ -52,14 +55,23 @@ export function ExecutionStreamProvider({
   return (
     <StatusContext.Provider value={status}>
       <CountContext.Provider value={executionCount}>
-        {children}
-        <ToastRegion toasts={toasts} onDismiss={dismiss} />
+        <PushContext.Provider value={pushNotice}>
+          {children}
+          <ToastRegion toasts={toasts} onDismiss={dismiss} />
+        </PushContext.Provider>
       </CountContext.Provider>
     </StatusContext.Provider>
   )
 }
 
 export const useExecutionStreamStatus = (): StreamStatus => useContext(StatusContext)
+
+/** 앱 전체 알림 스택에 알림을 올림, 화면마다 알림 영역을 따로 두면 같은 자리에 겹치므로 한 스택(체결 알림과 같은 곳)을 씀 */
+export function useToastPush(): (content: ToastContent) => void {
+  const push = useContext(PushContext)
+  if (push === null) throw new Error("useToastPush must be used within an ExecutionStreamProvider")
+  return push
+}
 
 /** 앱 시작 뒤 받은 체결 이벤트 수(계좌 구분 없음, RISK-07), 값이 바뀌었는지만 비교해 쓴다 */
 export const useExecutionCount = (): number => useContext(CountContext)

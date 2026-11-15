@@ -9,6 +9,7 @@ const TONE_CLASS: Record<ToastTone, string> = {
   buy: "text-tone-buy",
   sell: "text-tone-sell",
   error: "text-destructive",
+  neutral: "text-foreground",
 }
 
 type ToastRegionProps = {
@@ -16,6 +17,7 @@ type ToastRegionProps = {
   onDismiss: (id: number) => void
 }
 
+/** 앱 전체 알림 스택 하나(체결·구독 변경 결과가 함께 쌓임) */
 export function ToastRegion({ toasts, onDismiss }: ToastRegionProps) {
   return (
     <section

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatLocalDateTime, localDateString } from "./datetime"
+import { formatElapsedMs, formatLocalDateTime, localDateString } from "./datetime"
 
 describe("formatLocalDateTime", () => {
   it("ISO 시각을 브라우저 현지 «YYYY-MM-DD HH:MM:SS» 로 보인다(소수 초는 버림)", () => {
@@ -23,6 +23,26 @@ describe("formatLocalDateTime", () => {
   it("값이 없으면 «-»", () => {
     expect(formatLocalDateTime(null)).toBe("-")
     expect(formatLocalDateTime(undefined)).toBe("-")
+  })
+})
+
+describe("formatElapsedMs — 경과 시간 표시(밀리초 → «N초 전»)", () => {
+  it.each([
+    [0, "0ms 전"],
+    [999, "999ms 전"],
+    [1000, "1초 전"],
+    [2500, "2초 전"],
+    [59_999, "59초 전"],
+    [60_000, "1분 전"],
+    [3_599_999, "59분 전"],
+    [3_600_000, "1시간 전"],
+    [90_000_000, "25시간 전"],
+  ])("%i ms → %s", (ms, expected) => {
+    expect(formatElapsedMs(ms)).toBe(expected)
+  })
+
+  it("값이 없으면 «-»", () => {
+    expect(formatElapsedMs(null)).toBe("-")
   })
 })
 

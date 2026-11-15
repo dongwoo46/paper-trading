@@ -57,6 +57,38 @@ describe("DataRegion — 4상태 틀(§6 2행)", () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it("에러: 화면이 정한 오류 문구(errorMessage)가 있으면 공용 문구 대신 그 문구를 보이고 «다시 시도» 는 그대로다", async () => {
+    const onRetry = vi.fn()
+    const view = within(
+      await render(
+        <DataRegion
+          {...baseProps}
+          status="error"
+          errorMessage="연동 상태를 불러오지 못했습니다"
+          error={normalizeApiError(500, { status: 500, code: "X", message: "내부 오류" })}
+          onRetry={onRetry}
+        />
+      )
+    )
+
+    expect(view.getByText("연동 상태를 불러오지 못했습니다")).toBeTruthy()
+    expect(view.queryByText("서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.")).toBeNull()
+    await click(view.getByRole("button", { name: "다시 시도" }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.getByText("서버 원문 보기")).toBeTruthy()
+  })
+
+  it("에러: 받아 둔 값이 있는 갱신 실패 줄에도 화면이 정한 문구를 쓴다", async () => {
+    const view = within(
+      await render(
+        <DataRegion {...baseProps} status="error" staleSince={Date.now()} errorMessage="연동 상태를 불러오지 못했습니다" error={networkApiError()} />
+      )
+    )
+
+    expect(view.getByText("연동 상태를 불러오지 못했습니다")).toBeTruthy()
+    expect(view.getByText("본문 내용")).toBeTruthy()
+  })
+
   it("에러: 서버 원문은 접어 둔다(EDGE-05)", async () => {
     const view = within(
       await render(

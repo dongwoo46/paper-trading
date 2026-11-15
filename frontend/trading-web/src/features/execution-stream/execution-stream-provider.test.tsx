@@ -1,6 +1,6 @@
 import { within } from "@testing-library/dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act } from "react"
+import { act, useEffect } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { EXECUTION_EVENT_DATA } from "@/test/fixtures/backend-responses"
@@ -12,6 +12,7 @@ import {
   ExecutionStreamProvider,
   useExecutionCount,
   useExecutionStreamStatus,
+  useToastPush,
 } from "./execution-stream-provider"
 
 function StatusProbe() {
@@ -92,6 +93,72 @@ describe("ExecutionStreamProvider — 체결 토스트(v3 §2-7)", () => {
     expect(view.getAllByRole("button", { name: "체결 알림 닫기" })).toHaveLength(5)
     expect(view.queryByText("주문 번호 1")).toBeNull()
     expect(view.getByText("주문 번호 6")).toBeTruthy()
+  })
+
+  describe("구독 결과 같은 알림과 한 스택을 쓸 때 서로 밀어내지 않는다(R1-C1)", () => {
+    let pushNotice: (title: string) => void = () => undefined
+
+    function NoticePusher() {
+      const push = useToastPush()
+      useEffect(() => {
+        pushNotice = (title) => push({ tone: "neutral", title, detail: null, note: null })
+      }, [push])
+      return null
+    }
+
+    async function mountWithNotices() {
+      const container = await render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ExecutionStreamProvider createSource={(url) => new FakeEventSource(url)}>
+            <NoticePusher />
+          </ExecutionStreamProvider>
+        </QueryClientProvider>
+      )
+      return within(container)
+    }
+
+    const notify = (title: string) =>
+      act(async () => {
+        pushNotice(title)
+      })
+
+    it("체결 토스트 뒤에 알림이 5건을 넘게 이어져도 체결 토스트는 그대로 남고 4.5초 뒤 스스로 닫힌다", async () => {
+      vi.useFakeTimers()
+      const view = await mountWithNotices()
+      await receive(EXECUTION_EVENT_DATA)
+
+      for (const index of [1, 2, 3, 4, 5, 6, 7]) await notify(`구독 ${index}`)
+
+      expect(view.getByText("매수 체결")).toBeTruthy()
+      expect(view.queryByText("구독 1")).toBeNull()
+      expect(view.getByText("구독 7")).toBeTruthy()
+      await act(async () => {
+        vi.advanceTimersByTime(4500)
+      })
+      expect(view.queryByText("매수 체결")).toBeNull()
+    })
+
+    it("알림 뒤에 체결이 5건을 넘게 이어져도 알림은 그대로 남는다", async () => {
+      const view = await mountWithNotices()
+      await notify("구독했습니다")
+
+      for (const orderId of [1, 2, 3, 4, 5, 6, 7]) {
+        await receive(withEvent([['"orderId":7', `"orderId":${orderId}`]]))
+      }
+
+      expect(view.getByText("구독했습니다")).toBeTruthy()
+      expect(view.queryByText("주문 번호 2")).toBeNull()
+      expect(view.getByText("주문 번호 7")).toBeTruthy()
+    })
+
+    it("알림 종류끼리는 자기 안에서 5칸이고 체결과 따로 센다", async () => {
+      const view = await mountWithNotices()
+      await receive(EXECUTION_EVENT_DATA)
+
+      for (const index of [1, 2, 3, 4, 5, 6]) await notify(`알림 ${index}`)
+
+      expect(view.getAllByRole("button", { name: "체결 알림 닫기" })).toHaveLength(6)
+    })
   })
 
   it("4.5초 뒤 자동으로 닫힌다", async () => {

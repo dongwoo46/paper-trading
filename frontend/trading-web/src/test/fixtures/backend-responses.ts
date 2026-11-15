@@ -201,3 +201,153 @@ export const taxSummaryItem = (overrides: Tokens = {}) =>
 /** trading-api 오류 본문 {status, code, message} (ApiErrorResponse.kt) */
 export const apiErrorBody = (status: number, code: string, message = "오류") =>
   JSON.stringify({ status, code, message })
+
+// 아래는 step-6 브로커·수집·구독 관리용. 모양은 collector-api 컨트롤러·DTO 소스에서 만듦.
+// WsHealthSnapshotResponse(KisWsHealthController.kt) · SubscriptionStatusResponse.kt · RoutingStatusResponse(SubscriptionRoutingService.kt) · OrderbookIngestHealthResponse.kt
+
+/** 모드 값은 서버가 쓰는 소문자 paper·live(KisProperties.normalizedModes) */
+export const wsHealthModes = (...rows: { mode: string; status: string; lastConnectedAt?: string | null; reconnectAttempts?: number }[]) =>
+  `[${rows
+    .map(({ mode, status, lastConnectedAt = "2026-11-15T01:00:00Z", reconnectAttempts = 0 }) =>
+      jsonObject({
+        mode: `"${mode}"`,
+        status: `"${status}"`,
+        lastConnectedAt: lastConnectedAt === null ? "null" : `"${lastConnectedAt}"`,
+        reconnectAttempts: String(reconnectAttempts),
+      })
+    )
+    .join(",")}]`
+
+export const subscriptionStatusModes = (
+  totalUsed: number,
+  totalMax: number,
+  ...rows: { mode: string; connectionStatus: string }[]
+) =>
+  jsonObject({
+    generatedAt: '"2026-11-15T01:00:00Z"',
+    totalWsSlotUsed: String(totalUsed),
+    totalWsSlotMax: String(totalMax),
+    modes: `[${rows
+      .map(({ mode, connectionStatus }) =>
+        jsonObject({
+          mode: `"${mode}"`,
+          connectionStatus: `"${connectionStatus}"`,
+          lastConnectedAt: "null",
+          reconnectAttempts: "0",
+          wsSymbols: "[]",
+          restSymbols: "[]",
+          wsSlotUsed: "0",
+          wsSlotMax: "41",
+        })
+      )
+      .join(",")}]`,
+  })
+
+export const routingStatusBody = (
+  mode = "paper",
+  counts: { manual?: number; favorites?: number; strategy?: number } = {},
+  status = "ok"
+) => {
+  const list = (count = 0) => `[${Array.from({ length: count }, (_, i) => `"S${i}"`).join(",")}]`
+  return jsonObject({
+    generatedAt: '"2026-11-15T01:00:00Z"',
+    mode: `"${mode}"`,
+    ws: jsonObject({ slotUsed: "3", slotMax: "41", symbols: '["005930","000660","035420"]' }),
+    rest: jsonObject({ slotUsed: "0", slotMax: "0", symbols: "[]" }),
+    sources: jsonObject({
+      manual: list(counts.manual),
+      favorites: list(counts.favorites),
+      strategyPriority: list(counts.strategy),
+    }),
+    status: `"${status}"`,
+  })
+}
+
+/** parseFailRatePct 는 서버가 Double 로 줌(금액 아님), JSON 숫자 토큰 */
+export const ingestHealthBody = (overrides: Tokens = {}) =>
+  jsonObject({
+    receivedCount: "1200",
+    parseFailCount: "3",
+    parseFailRatePct: "0.25",
+    lastReceivedAtMs: "1763168400000",
+    lastReceivedAgeMs: "2500",
+    ...overrides,
+  })
+
+// 구독 관리: KisSymbolCatalogController.kt(타입 없는 Map) · KisSubscriptionController.kt · UpbitMarketController.kt · PykrxCatalogController.kt · YfinanceCatalogController.kt · FredController.kt
+const catalogEnvelope = (items: string[], extra: Tokens = {}) =>
+  jsonObject({
+    items: `[${items.join(",")}]`,
+    returnedCount: String(items.length),
+    totalCatalogCount: "2500",
+    totalSubscribedCount: "2",
+    ...extra,
+  })
+
+export const kisCatalogBody = (...rows: [string, string, string][]) =>
+  catalogEnvelope(
+    rows.map(([symbol, name, market]) => JSON.stringify({ symbol, name, market })),
+    { mode: '"paper"', channel: '"ws"' }
+  )
+
+/** KisSubscriptionController.list: 모드별 구독 코드 */
+export const kisSubscriptionsBody = (modes: Record<string, string[]>) => JSON.stringify(modes)
+
+export const kisSubscriptionChangeBody = (status: string, mode = "paper", symbol = "005930") =>
+  jsonObject({
+    status: `"${status}"`,
+    mode: `"${mode}"`,
+    symbol: `"${symbol}"`,
+    totalRegistrations: "6",
+    maxRegistrations: "41",
+    subscriptions: JSON.stringify({ [mode]: [symbol] }),
+  })
+
+const collectedAt = { fetchedUntilDate: "null", lastCollectedAt: "null" } as const
+
+export const upbitMarket = (market: string, name: string, enabled: boolean) =>
+  JSON.stringify({ market, name, marketGroup: market.split("-")[0], enabled, isDefault: false })
+
+export const upbitCatalogBody = (...items: string[]) => catalogEnvelope(items)
+
+export const pykrxSymbol = (symbol: string, name: string, enabled: boolean, market = "KOSPI") =>
+  jsonObject({
+    symbol: `"${symbol}"`,
+    name: `"${name}"`,
+    market: `"${market}"`,
+    enabled: String(enabled),
+    isDefault: "false",
+    ...collectedAt,
+  })
+
+export const yfinanceSymbol = (ticker: string, name: string, enabled: boolean, market = "US") =>
+  jsonObject({
+    ticker: `"${ticker}"`,
+    name: `"${name}"`,
+    market: `"${market}"`,
+    enabled: String(enabled),
+    isDefault: "false",
+    ...collectedAt,
+  })
+
+export const fredSeries = (seriesId: string, title: string, enabled: boolean, category = "Interest Rates") =>
+  JSON.stringify({ seriesId, title, category, frequency: "Daily", units: "Percent", enabled, isDefault: false })
+
+export const symbolCatalogBody = (...items: string[]) => catalogEnvelope(items)
+
+/** 선택 변경 응답 {status, <키>, totalSelected} (UpbitMarketSelectionChangeResponse 등) */
+export const selectionChangeBody = (status: string, key: string, value: string) =>
+  jsonObject({ status: `"${status}"`, [key]: `"${value}"`, totalSelected: "3" })
+
+/** quant-worker CollectDailyResponse(app.py) */
+export const collectDailyBody = (overrides: Tokens = {}) =>
+  jsonObject({
+    provider: '"pykrx"',
+    symbols: "10",
+    success_symbols: "8",
+    failed_symbols: "2",
+    total_rows_inserted: "12345",
+    start: '"2010-01-01"',
+    end: '"2026-11-15"',
+    ...overrides,
+  })

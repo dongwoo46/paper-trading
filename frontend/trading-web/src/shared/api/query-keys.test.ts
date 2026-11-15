@@ -5,6 +5,7 @@ import {
   EXECUTION_INVALIDATION_ROOTS,
   queryKeys,
   SHELL_QUERY_ROOTS,
+  subscriptionInvalidationRoots,
 } from "./query-keys"
 
 describe("queryKeys — 계좌별 키는 accountId 를 포함한다(EDGE-03)", () => {
@@ -41,6 +42,37 @@ describe("queryKeys — 계좌별 키는 accountId 를 포함한다(EDGE-03)", (
 
   it("시세 키는 종목 기준이다", () => {
     expect(queryKeys.currentPrice("005930")).not.toEqual(queryKeys.currentPrice("000660"))
+  })
+})
+
+describe("queryKeys — 수집·구독 관리 키(step 6)", () => {
+  it("라우팅 상태는 모드마다 다른 키, 호가 수신 상태는 하나", () => {
+    expect(queryKeys.routingStatus("paper")).not.toEqual(queryKeys.routingStatus("live"))
+    expect(queryKeys.ingestHealth).toEqual(["orderbook-ingest-health"])
+  })
+
+  it("구독 목록·카탈로그 키는 소스(와 KIS 모드)별로 달라 소스 전환 중 옛 응답이 새 소스를 덮지 못한다", () => {
+    expect(queryKeys.subscriptionList("upbit")).not.toEqual(queryKeys.subscriptionList("pykrx"))
+    expect(queryKeys.subscriptionList("kis:paper")).not.toEqual(queryKeys.subscriptionList("kis:live"))
+    expect(queryKeys.subscriptionCatalog("upbit", "BTC", "")).not.toEqual(queryKeys.subscriptionCatalog("upbit", "ETH", ""))
+    expect(queryKeys.subscriptionCatalog("upbit", "BTC", "")).not.toEqual(queryKeys.subscriptionCatalog("pykrx", "BTC", ""))
+  })
+
+  it("카탈로그 키는 시장 필터도 포함한다(시장이 바뀌면 다른 응답)", () => {
+    expect(queryKeys.subscriptionCatalog("kis:paper", "", "KOSPI")).not.toEqual(
+      queryKeys.subscriptionCatalog("kis:paper", "", "")
+    )
+  })
+
+  it("소스별 무효화 앞부분은 그 소스의 목록·카탈로그 키에만 걸린다", () => {
+    const [listRoot, catalogRoot] = subscriptionInvalidationRoots("upbit")
+    const startsWith = (key: readonly unknown[], root: readonly unknown[]) =>
+      root.every((part, index) => key[index] === part)
+
+    expect(startsWith(queryKeys.subscriptionList("upbit"), listRoot)).toBe(true)
+    expect(startsWith(queryKeys.subscriptionCatalog("upbit", "BTC", "KRW"), catalogRoot)).toBe(true)
+    expect(startsWith(queryKeys.subscriptionList("pykrx"), listRoot)).toBe(false)
+    expect(startsWith(queryKeys.subscriptionCatalog("pykrx", "BTC", "KRW"), catalogRoot)).toBe(false)
   })
 })
 

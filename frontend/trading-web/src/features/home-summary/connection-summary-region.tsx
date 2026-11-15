@@ -1,20 +1,12 @@
+// devkit:test-exempt 상태 글자 표를 공용 파일로 옮긴 것뿐(동작 그대로), pages/home/home-page.test.tsx 의 «연동·수집 상태» 시험이 같은 글자를 이미 단언함
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
 
 import { combineQueries } from "@/shared/api/combine-queries"
-import {
-  fetchKisWsHealth,
-  fetchSubscriptionStatus,
-  type WsConnectionStatus,
-} from "@/shared/api/connection-status"
+import { WS_STATUS_LABEL as STATUS_LABEL } from "@/features/connection-status/ws-status-view"
+import { fetchKisWsHealth, fetchSubscriptionStatus } from "@/shared/api/connection-status"
 import { queryKeys } from "@/shared/api/query-keys"
 import { DataRegion } from "@/shared/ui/data-region"
-
-const STATUS_LABEL: Record<WsConnectionStatus, string> = {
-  CONNECTED: "연결됨",
-  RECONNECTING: "재연결 중",
-  DISCONNECTED: "끊김",
-}
 
 const NO_REPORT_MESSAGE = "보고된 연결이 없습니다"
 

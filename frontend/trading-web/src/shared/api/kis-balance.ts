@@ -18,8 +18,11 @@ export type KisReconciliation = {
   quantityMismatch: string[]
 }
 
+/** 예수금·평가금액(주식 평가)은 브로커 연동 화면이 서버 문자열 그대로 표시(합산·변환 없음) */
 export type KisBalance = {
   asOf: string
+  cashBalance: DecimalString
+  marketValue: DecimalString
   positions: KisBalancePosition[]
   reconciliation: KisReconciliation
 }
@@ -28,6 +31,8 @@ const decodeCodes = decodeArray(decodeString)
 
 const decodeKisBalance = decodeObject<KisBalance>({
   asOf: decodeString,
+  cashBalance: decodeDecimal,
+  marketValue: decodeDecimal,
   positions: decodeArray(
     decodeObject<KisBalancePosition>({ ticker: decodeString, quantity: decodeDecimal })
   ),

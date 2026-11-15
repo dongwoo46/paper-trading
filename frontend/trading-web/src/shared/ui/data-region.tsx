@@ -12,6 +12,8 @@ export type DataRegionProps = {
   /** 빈 상태 문구는 화면이 정함(v3 영역별 문구) */
   emptyMessage: string
   error?: unknown
+  /** 화면 명세가 정한 오류 문구(예: 브로커 «연동 상태를 불러오지 못했습니다»), 없으면 서버·공용 사용자 문구 */
+  errorMessage?: string
   /** 갱신이 실패했지만 앞서 받아 둔 데이터가 있을 때 그 데이터를 받은 시각(ms), 있으면 표를 남기고 위에 오류 줄을 보임(v2 §0-8·v3 §0-3). 첫 요청 실패(받아 둔 데이터 없음)에는 주지 않음 */
   staleSince?: number
   onRetry: () => void
@@ -26,10 +28,15 @@ export type DataRegionProps = {
 export const staleSinceOf = (query: { data: unknown; dataUpdatedAt: number }): number | undefined =>
   query.data === undefined ? undefined : query.dataUpdatedAt
 
-function StaleNotice({ error, staleSince, onRetry }: Pick<DataRegionProps, "error" | "staleSince" | "onRetry">) {
+function StaleNotice({
+  error,
+  errorMessage,
+  staleSince,
+  onRetry,
+}: Pick<DataRegionProps, "error" | "errorMessage" | "staleSince" | "onRetry">) {
   return (
     <div className="flex flex-col gap-1">
-      <ErrorNotice error={error} onRetry={onRetry} />
+      <ErrorNotice error={error} message={errorMessage} onRetry={onRetry} />
       <p className="text-sm text-muted-foreground">
         마지막 갱신 {formatLocalDateTime(new Date(staleSince ?? 0).toISOString())} 기준
       </p>
@@ -43,6 +50,7 @@ export function RegionBody({
   isEmpty,
   emptyMessage,
   error,
+  errorMessage,
   staleSince,
   onRetry,
   children,
@@ -57,10 +65,10 @@ export function RegionBody({
     )
   }
   const isStale = status === "error" && staleSince !== undefined
-  if (status === "error" && !isStale) return <ErrorNotice error={error} onRetry={onRetry} />
+  if (status === "error" && !isStale) return <ErrorNotice error={error} message={errorMessage} onRetry={onRetry} />
   return (
     <>
-      {isStale && <StaleNotice error={error} staleSince={staleSince} onRetry={onRetry} />}
+      {isStale && <StaleNotice error={error} errorMessage={errorMessage} staleSince={staleSince} onRetry={onRetry} />}
       {isEmpty ? <p className="text-sm text-muted-foreground">{emptyMessage}</p> : children}
     </>
   )

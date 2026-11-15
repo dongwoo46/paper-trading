@@ -4,7 +4,7 @@ import {
   appendToast,
   TOAST_LIFETIME_MS,
   type Toast,
-  type ToastContent,
+  type KindedToastContent,
 } from "./execution-toast"
 
 /** 토스트 목록 상태 + 개수 상한 + 자동 닫힘 타이머 */
@@ -21,7 +21,7 @@ export function useToastList() {
   }, [])
 
   const push = useCallback(
-    (content: ToastContent) => {
+    (content: KindedToastContent) => {
       const id = nextId.current++
       setToasts((list) => appendToast(list, { id, ...content }))
       timers.current.set(id, setTimeout(() => dismiss(id), TOAST_LIFETIME_MS))

@@ -1,5 +1,6 @@
 import {
   decodeArray,
+  decodeNullable,
   decodeObject,
   decodeOneOf,
   decodeSafeInteger,
@@ -10,7 +11,13 @@ import { requestJson } from "./http"
 export const WS_CONNECTION_STATUSES = ["CONNECTED", "DISCONNECTED", "RECONNECTING"] as const
 export type WsConnectionStatus = (typeof WS_CONNECTION_STATUSES)[number]
 
-export type KisWsHealth = { mode: string; status: WsConnectionStatus }
+/** WsHealthSnapshotResponse(KisWsHealthController.kt), lastConnectedAt 은 연결한 적 없으면 null */
+export type KisWsHealth = {
+  mode: string
+  status: WsConnectionStatus
+  lastConnectedAt: string | null
+  reconnectAttempts: number
+}
 
 export type SubscriptionStatus = {
   totalWsSlotUsed: number
@@ -22,6 +29,8 @@ const decodeKisWsHealth = decodeArray(
   decodeObject<KisWsHealth>({
     mode: decodeString,
     status: decodeOneOf(WS_CONNECTION_STATUSES),
+    lastConnectedAt: decodeNullable(decodeString),
+    reconnectAttempts: decodeSafeInteger,
   })
 )
 

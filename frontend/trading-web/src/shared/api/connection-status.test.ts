@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   SUBSCRIPTION_STATUS_BODY,
   wsHealthBody,
+  wsHealthModes,
 } from "@/test/fixtures/backend-responses"
 import { stubFetchRoutes } from "@/test/stub-fetch"
 
@@ -23,6 +24,22 @@ describe("fetchKisWsHealth — GET /api/kis/ws/health", () => {
     expect(health.map((item) => item.status)).toEqual([
       "CONNECTED",
       "RECONNECTING",
+    ])
+  })
+
+  it("마지막 연결 시각(없으면 null)과 재연결 시도 횟수도 받는다", async () => {
+    stubFetchRoutes({
+      "/api/kis/ws/health": wsHealthModes(
+        { mode: "paper", status: "CONNECTED", lastConnectedAt: "2026-11-15T01:00:00Z", reconnectAttempts: 2 },
+        { mode: "live", status: "DISCONNECTED", lastConnectedAt: null }
+      ),
+    })
+
+    const health = await fetchKisWsHealth()
+
+    expect(health).toEqual([
+      { mode: "paper", status: "CONNECTED", lastConnectedAt: "2026-11-15T01:00:00Z", reconnectAttempts: 2 },
+      { mode: "live", status: "DISCONNECTED", lastConnectedAt: null, reconnectAttempts: 0 },
     ])
   })
 

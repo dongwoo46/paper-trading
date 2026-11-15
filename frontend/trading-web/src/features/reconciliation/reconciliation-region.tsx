@@ -27,7 +27,7 @@ function RunControl({ isRunning, hasFailed, onRun }: RunControlProps) {
 
 /** 원장 대사 영역(v3 §5-5, DEC-04 축소판, KIS 모의 계좌만): KIS 잔고 응답의 불일치 목록 표시, 요청은 GET 한 건뿐 */
 export function ReconciliationRegion({ accountId }: { accountId: number }) {
-  const { query, run, hasExecutionSinceRun } = useReconciliation(accountId)
+  const { query, balance, run, hasExecutionSinceRun } = useReconciliation(accountId)
   const localPositions = usePositions().data
   const failed = !query.isFetching && query.isError
   const status = query.isFetching ? "pending" : failed ? "error" : "success"
@@ -42,7 +42,7 @@ export function ReconciliationRegion({ accountId }: { accountId: number }) {
       note={FIXED_NOTICE}
       actions={<RunControl isRunning={query.isFetching} hasFailed={failed} onRun={run} />}
     >
-      {query.data === undefined ? (
+      {balance === undefined ? (
         <p className="text-sm text-muted-foreground">{IDLE_MESSAGE}</p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -52,8 +52,8 @@ export function ReconciliationRegion({ accountId }: { accountId: number }) {
             </p>
           )}
           <ReconciliationResult
-            asOf={query.data.asOf}
-            rows={buildReconciliationRows(query.data.reconciliation, query.data.positions, localPositions)}
+            asOf={balance.asOf}
+            rows={buildReconciliationRows(balance.reconciliation, balance.positions, localPositions)}
           />
         </div>
       )}
