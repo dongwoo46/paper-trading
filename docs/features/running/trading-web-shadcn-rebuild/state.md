@@ -66,6 +66,7 @@
 
 | 2026-11-15 | step-5 계획: 포트폴리오 «총 손익»·홈 «누적 손익» 빼고 API 대기(`pnlAmount` 서버 뜻이 «총자산 − 예수금»), v3 §4·§9·§11 갱신 | 사용자 팝업 답(step-4 계좌 화면과 같은 기준) |
 | 2026-11-15 | step-5(조회 화면) 구현 완료. 세금 요약 응답 `status` 는 `DRAFT`·`FINAL`(계획·v3 §9-2 의 READY/RUNNING/FAILED 아님)이라 «초안/확정» 표시 + 재계산 진행·실패는 요청 결과로 표시(임시, v3 문구 수정은 사람 확인 뒤), 종료되지 않은 과세연도는 `force=true` 재계산, 세금 탭은 LOCAL 계좌만. recharts 3.10.1 정확 고정. 방식과 근거는 steps/step-5.md §8 | 백엔드 DTO 대조(RISK-02) 결과 |
+| 2026-11-15 | Node 20 → 26: `frontend/trading-web/.nvmrc` 신설(단일 출처), CI `node-version-file`, `package.json` `engines >=26`. development-plan D12·DEC-08 의 «CI Node 20 유지»를 대체. 시험 도구 고정(vitest 4.1·jsdom 28·react-router 7)은 그대로, 올리는 건 따로 | 사용자 요청(Node 20 지원 종료 2026-04)·팝업 답 «Node 26, Node만, step-5 커밋 뒤» |
 
 리뷰·QA 보류: step-3 리뷰(review/panel.md) 뒤 T1~T9 수정분(fc584f2)은 재리뷰 안 함 — 막는 지적 0건이라 재리뷰 대상 없음, 수정분은 build·lint 0·시험 414 통과로 확인(사용자 결정 2026-11-15)
 
