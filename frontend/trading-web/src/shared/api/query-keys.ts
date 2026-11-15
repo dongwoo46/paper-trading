@@ -4,11 +4,37 @@ export const queryKeys = {
   kisWsHealth: ["kis-ws-health"] as const,
   subscriptionStatus: ["subscription-status"] as const,
   orders: (accountId: number) => ["orders", accountId] as const,
+  // «orders» 로 시작해 체결·주문 성공 때의 주문 무효화에 함께 걸림
+  openOrders: (accountId: number) => ["orders", accountId, "open"] as const,
   positions: (accountId: number) => ["positions", accountId] as const,
+  accountDetail: (accountId: number) => ["account-detail", accountId] as const,
+  // 계좌 카드 목록(모든 모드), 예수금이 보여 체결·주문 성공 때 함께 무효화
+  accountCards: ["account-cards"] as const,
+  dailyBalances: (accountId: number) => ["daily-balances", accountId] as const,
+  // 대사는 누를 때만 조회, 다른 계좌 결과를 현재 계좌로 오인하지 않게 계좌별 키
+  kisBalance: (accountId: number) => ["kis-balance", accountId] as const,
+  // 시세는 종목 기준(계좌와 무관)
+  currentPrice: (ticker: string) => ["current-price", ticker] as const,
+  // 종목 목록도 계좌와 무관, 국내·해외 구분과 검색어별로 따로 둠
+  symbols: (scope: "kr" | "overseas", query: string) => ["symbols", scope, query] as const,
 }
 
-/** 체결 수신 때 무효화하는 계좌별 키의 공통 앞부분 */
-export const EXECUTION_INVALIDATION_ROOTS = [["orders"], ["positions"]] as const
+/** 주문 생성·취소가 바꾸는 이 계좌의 원장 값(주문 목록·포지션 수량·예수금과 홀드)과 예수금을 보이는 계좌 카드 목록 */
+export const accountLedgerKeys = (accountId: number) =>
+  [
+    queryKeys.orders(accountId),
+    queryKeys.positions(accountId),
+    queryKeys.accountDetail(accountId),
+    queryKeys.accountCards,
+  ] as const
+
+/** 체결 수신 때 무효화하는 계좌별 키의 공통 앞부분, 체결은 예수금·홀드 금액도 바꿈 */
+export const EXECUTION_INVALIDATION_ROOTS = [
+  ["orders"],
+  ["positions"],
+  ["account-detail"],
+  ["account-cards"],
+] as const
 
 /** 셸이 스스로 쓰는 쿼리(계좌 목록·연결 상태 폴링)의 키 앞부분, «데이터 기준» 시각에서 뺌(T3) */
 export const SHELL_QUERY_ROOTS: readonly unknown[] = [

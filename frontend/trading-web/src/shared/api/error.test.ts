@@ -5,6 +5,7 @@ import {
   decodeApiError,
   networkApiError,
   normalizeApiError,
+  timeoutApiError,
 } from "./error"
 import { DecodeError } from "./decode"
 
@@ -143,5 +144,16 @@ describe("rawMessage 가림 (P5)", () => {
     const body = `${"x ".repeat(240)}${token}`
     const error = normalizeApiError(500, body)
     expect(error.rawMessage).not.toContain("A1b2C3d4")
+  })
+})
+
+describe("timeoutApiError — 제한 시간 초과(L1)", () => {
+  it("서버가 받았는지 모르므로 연결 실패와 같은 kind(network)이고, 원문 없이 시간 초과 안내만 가진다", () => {
+    const error = timeoutApiError()
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ kind: "network", status: 0, rawMessage: null })
+    expect(error.userMessage).toBe("서버 응답을 기다리다 시간이 지났습니다.")
+    expect(error.userMessage).not.toBe(networkApiError().userMessage)
   })
 })

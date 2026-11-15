@@ -10,7 +10,7 @@ import {
 } from "@/test/fixtures/backend-responses"
 import { stubFetchRoutes } from "@/test/stub-fetch"
 
-import { fetchSelectableAccounts } from "./accounts"
+import { fetchSelectableAccounts, isSelectableMode, SELECTABLE_MODES } from "./accounts"
 import { ApiError } from "./error"
 
 afterEach(() => {
@@ -74,5 +74,19 @@ describe("fetchSelectableAccounts — GET /api/v1/accounts", () => {
     })
 
     await expect(fetchSelectableAccounts()).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe("선택 가능한 모드 판별(AS-06) — 계좌 카드·상세가 같은 목록을 씀", () => {
+  it("LOCAL·KIS_PAPER 만 선택 가능이고 실계좌·모르는 모드는 아니다", () => {
+    expect(SELECTABLE_MODES).toEqual(["LOCAL", "KIS_PAPER"])
+    expect(["LOCAL", "KIS_PAPER"].map(isSelectableMode)).toEqual([true, true])
+    expect(["KIS_LIVE", "UPBIT_LIVE", "TOSS_LIVE", "", "local"].map(isSelectableMode)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 })

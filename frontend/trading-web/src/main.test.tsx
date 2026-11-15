@@ -1,4 +1,5 @@
 // devkit:test-change development-plan §5 3단계 — 골격 화면을 공통 셸로 대체, 셸의 체결 연결·테마 적용까지 기다리도록 바꿈(리뷰 P1 원인)
+// devkit:test-change step-4 — 앱 전체를 처음 불러오는 시간이 시험 47개 병렬 실행에서 기본 5초를 넘겨(단독 1.3초) 제한 시간만 15초로 늘림, 단언은 그대로
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -50,5 +51,5 @@ describe("main", () => {
       expect(FakeEventSource.latest.closed).toBe(false)
       expect(document.documentElement.classList.contains("light")).toBe(true)
     })
-  })
+  }, 15_000)
 })

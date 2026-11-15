@@ -10,11 +10,17 @@ import { cleanup, render } from "@/test/render"
 
 import {
   ExecutionStreamProvider,
+  useExecutionCount,
   useExecutionStreamStatus,
 } from "./execution-stream-provider"
 
 function StatusProbe() {
-  return <p>연결 {useExecutionStreamStatus()}</p>
+  return (
+    <>
+      <p>연결 {useExecutionStreamStatus()}</p>
+      <p>체결 {useExecutionCount()}건</p>
+    </>
+  )
 }
 
 async function mount() {
@@ -131,6 +137,24 @@ describe("ExecutionStreamProvider — 무효화·연결 상태", () => {
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["positions"] })
+  })
+
+  it("체결이 예수금·홀드 금액을 바꾸므로 계좌 상세 쿼리도 무효화한다", async () => {
+    const { invalidate } = await mount()
+
+    await receive(EXECUTION_EVENT_DATA)
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["account-detail"] })
+  })
+
+  it("받은 체결 수를 아래로 내려준다(원장 대사가 대사 중 체결을 알아챔, EDGE-08)", async () => {
+    const { view } = await mount()
+    expect(view.getByText("체결 0건")).toBeTruthy()
+
+    await receive(EXECUTION_EVENT_DATA)
+    await receive("not json")
+
+    expect(view.getByText("체결 2건")).toBeTruthy()
   })
 
   it("연결 상태를 아래로 내려준다(연결 중 → 열림 → 재연결 중)", async () => {

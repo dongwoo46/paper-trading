@@ -14,6 +14,13 @@ export async function chooseOption(select: HTMLSelectElement, value: string): Pr
   })
 }
 
+/** 입력 칸에 글자를 넣는 사용자 입력 대역(기존 값을 바꿈) */
+export async function changeText(input: Element, value: string): Promise<void> {
+  await act(async () => {
+    fireEvent.change(input, { target: { value } })
+  })
+}
+
 export async function pressKey(target: Element | Document, key: string): Promise<void> {
   await act(async () => {
     fireEvent.keyDown(target, { key })

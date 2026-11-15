@@ -115,6 +115,18 @@ export function networkApiError(): ApiError {
   })
 }
 
+/** 제한 시간 안에 응답이 없음, 서버가 받았는지 모르는 점은 연결 실패와 같아 kind 는 network */
+export function timeoutApiError(): ApiError {
+  return new ApiError({
+    kind: "network",
+    status: 0,
+    code: null,
+    service: "unknown",
+    userMessage: "서버 응답을 기다리다 시간이 지났습니다.",
+    rawMessage: null,
+  })
+}
+
 /** 응답은 왔으나 기대 모양 아님, 원문 자리에는 오류 위치(path)만 */
 export function decodeApiError(status: number, error: DecodeError): ApiError {
   return new ApiError({

@@ -63,6 +63,12 @@ export const decodeRateFraction: Decoder<RateFraction> = (value, path) =>
 export const decodeRatePercent: Decoder<RatePercent> = (value, path) =>
   asRatePercent(decodeDecimal(value, path))
 
+/** 204 등 본문 없는 응답, requestJson 이 빈 본문을 null 로 넘김 */
+export const decodeEmptyBody: Decoder<undefined> = (value, path) => {
+  if (value !== null) throw new DecodeError(path, "빈 본문", value)
+  return undefined
+}
+
 export const decodeRecord: Decoder<Record<string, unknown>> = (value, path) => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new DecodeError(path, "객체", value)

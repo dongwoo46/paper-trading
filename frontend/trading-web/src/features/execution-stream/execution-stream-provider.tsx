@@ -13,6 +13,7 @@ import { ToastRegion } from "./toast-region"
 import { useToastList } from "./use-toast-list"
 
 const StatusContext = createContext<StreamStatus>("connecting")
+const CountContext = createContext(0)
 
 const browserEventSource = (url: string): EventSourceLike => new EventSource(url)
 
@@ -29,6 +30,7 @@ export function ExecutionStreamProvider({
 }: ExecutionStreamProviderProps) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<StreamStatus>("connecting")
+  const [executionCount, setExecutionCount] = useState(0)
   const { toasts, push, dismiss } = useToastList()
 
   useEffect(
@@ -37,6 +39,7 @@ export function ExecutionStreamProvider({
         createSource,
         onStatus: setStatus,
         onExecutionData: (data) => {
+          setExecutionCount((count) => count + 1)
           push(toastContentFromData(data))
           for (const queryKey of EXECUTION_INVALIDATION_ROOTS) {
             void queryClient.invalidateQueries({ queryKey })
@@ -48,10 +51,15 @@ export function ExecutionStreamProvider({
 
   return (
     <StatusContext.Provider value={status}>
-      {children}
-      <ToastRegion toasts={toasts} onDismiss={dismiss} />
+      <CountContext.Provider value={executionCount}>
+        {children}
+        <ToastRegion toasts={toasts} onDismiss={dismiss} />
+      </CountContext.Provider>
     </StatusContext.Provider>
   )
 }
 
 export const useExecutionStreamStatus = (): StreamStatus => useContext(StatusContext)
+
+/** 앱 시작 뒤 받은 체결 이벤트 수(계좌 구분 없음, RISK-07), 값이 바뀌었는지만 비교해 쓴다 */
+export const useExecutionCount = (): number => useContext(CountContext)
