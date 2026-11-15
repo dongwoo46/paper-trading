@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { requireDecimal } from "@/shared/lib/decimal"
-import { listBody, orderItem } from "@/test/fixtures/backend-responses"
+import { executionItem, listBody, orderItem } from "@/test/fixtures/backend-responses"
 import { jsonResponse, stubFetchRoutes } from "@/test/stub-fetch"
 
 import { ApiError, networkApiError, normalizeApiError } from "./error"
 import {
   cancelOrder,
   fetchOpenOrders,
+  fetchOrderExecutions,
+  fetchOrders,
   isDefiniteRejection,
   ORDER_REQUEST_TIMEOUT_MS,
   placeOrder,
@@ -218,5 +220,106 @@ describe("placeOrder — 제한 시간", () => {
     const error = await pending
     expect(error).toMatchObject({ kind: "network" })
     expect(isDefiniteRejection(error)).toBe(false)
+  })
+})
+
+describe("fetchOrders — GET …/orders 필터(v3 §7-1, OrderController.kt:57-73)", () => {
+  it("필터가 없으면 쿼리 없이 한 번 요청하고 최신 주문이 위에 온다", async () => {
+    const fetchMock = stubFetchRoutes({
+      [ROUTE]: listBody(orderItem({ orderId: "7" }), orderItem({ orderId: "9" })),
+    })
+
+    const orders = await fetchOrders(1, {})
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([ROUTE])
+    expect(orders.map((order) => order.orderId)).toEqual([9, 7])
+  })
+
+  it("종목·상태·기간(createdFrom·createdTo)을 서버 파라미터 이름 그대로 보낸다", async () => {
+    const fetchMock = stubFetchRoutes({ [ROUTE]: "[]" })
+
+    await fetchOrders(1, {
+      ticker: "005930",
+      status: "FILLED",
+      createdFrom: "2026-11-01T00:00:00.000Z",
+      createdTo: "2026-11-15T14:59:59.999Z",
+    })
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]), "http://host")
+    expect(url.pathname).toBe(ROUTE)
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      ticker: "005930",
+      status: "FILLED",
+      createdFrom: "2026-11-01T00:00:00.000Z",
+      createdTo: "2026-11-15T14:59:59.999Z",
+    })
+  })
+
+  it("정하지 않은 필터는 쿼리에 싣지 않는다", async () => {
+    const fetchMock = stubFetchRoutes({ [ROUTE]: "[]" })
+
+    await fetchOrders(1, { status: "PARTIAL" })
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`${ROUTE}?status=PARTIAL`)
+  })
+
+  it("금액·수량을 숫자 토큰 원문 그대로 받는다", async () => {
+    stubFetchRoutes({
+      [ROUTE]: listBody(orderItem({ quantity: "12345678901234567890.12", fee: "1E-8" })),
+    })
+
+    const [order] = await fetchOrders(1, {})
+
+    expect(order.quantity).toBe("12345678901234567890.12")
+    expect(order.fee).toBe("0.00000001")
+  })
+
+  it("서버 오류는 ApiError 로 올린다", async () => {
+    stubFetchRoutes({ [ROUTE]: () => jsonResponse("{}", 500) })
+
+    await expect(fetchOrders(1, {})).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe("fetchOrderExecutions — GET …/orders/{id}/executions(OrderResponse.kt:65-71)", () => {
+  it("주문 한 건의 체결 목록을 숫자 토큰 원문 그대로 받는다", async () => {
+    const fetchMock = stubFetchRoutes({
+      [`${ROUTE}/7/executions`]: listBody(
+        executionItem(),
+        executionItem({ executionId: "32", executedQuantity: "1E-8", fee: "0" })
+      ),
+    })
+
+    const executions = await fetchOrderExecutions(1, 7)
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`${ROUTE}/7/executions`)
+    expect(executions).toEqual([
+      {
+        executionId: 31,
+        executedQuantity: "4.5",
+        executedPrice: "71000.5000",
+        fee: "12.5",
+        executedAt: "2026-11-15T01:03:04Z",
+      },
+      {
+        executionId: 32,
+        executedQuantity: "0.00000001",
+        executedPrice: "71000.5000",
+        fee: "0",
+        executedAt: "2026-11-15T01:03:04Z",
+      },
+    ])
+  })
+
+  it("체결이 없으면 빈 배열이다", async () => {
+    stubFetchRoutes({ [`${ROUTE}/7/executions`]: "[]" })
+
+    await expect(fetchOrderExecutions(1, 7)).resolves.toEqual([])
+  })
+
+  it("체결 한 건의 필드가 빠지면 응답 형식 오류다", async () => {
+    stubFetchRoutes({ [`${ROUTE}/7/executions`]: '[{"executionId":31}]' })
+
+    await expect(fetchOrderExecutions(1, 7)).rejects.toMatchObject({ kind: "decode" })
   })
 })

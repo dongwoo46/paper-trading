@@ -18,7 +18,7 @@ import { decodeMarketType, type MarketType } from "./market-type"
 export const ORDER_TYPES = ["MARKET", "LIMIT"] as const
 export const ORDER_SIDES = ["BUY", "SELL"] as const
 export const ORDER_CONDITIONS = ["DAY", "GTC", "IOC", "FOK"] as const
-const ORDER_STATUSES = ["PENDING", "PARTIAL", "FILLED", "CANCELLED", "REJECTED"] as const
+export const ORDER_STATUSES = ["PENDING", "PARTIAL", "FILLED", "CANCELLED", "REJECTED"] as const
 const ALL_ORDER_CONDITIONS = [...ORDER_CONDITIONS, "GTD"] as const
 
 export type OrderType = (typeof ORDER_TYPES)[number]
@@ -78,6 +78,33 @@ const decodeOrders = decodeArray(decodeOrder)
 
 const ordersUrl = (accountId: number) => `/api/v1/accounts/${accountId}/orders`
 
+/** OrderResponse.kt ExecutionResponse */
+export type Execution = {
+  executionId: number
+  executedQuantity: DecimalString
+  executedPrice: DecimalString
+  fee: DecimalString
+  executedAt: string
+}
+
+const decodeExecutions = decodeArray(
+  decodeObject<Execution>({
+    executionId: decodeSafeInteger,
+    executedQuantity: decodeDecimal,
+    executedPrice: decodeDecimal,
+    fee: decodeDecimal,
+    executedAt: decodeString,
+  })
+)
+
+/** 주문 목록 필터(OrderController.kt:57-73), 기간은 Instant ISO 문자열, 정하지 않은 값은 보내지 않음 */
+export type OrderListFilter = {
+  ticker?: string
+  status?: OrderStatus
+  createdFrom?: string
+  createdTo?: string
+}
+
 /** 최신 주문이 위(주문번호는 증가 정수) */
 const byNewest = (a: Order, b: Order) => b.orderId - a.orderId
 
@@ -89,6 +116,30 @@ export async function fetchOpenOrders(accountId: number, signal?: AbortSignal): 
     )
   )
   return [...pending, ...partial].sort(byNewest)
+}
+
+/** GET …/orders?ticker&status&createdFrom&createdTo, 서버 페이징 없음(전체 목록) */
+export async function fetchOrders(
+  accountId: number,
+  filter: OrderListFilter,
+  signal?: AbortSignal
+): Promise<Order[]> {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(filter)) {
+    if (value !== undefined && value !== "") query.set(name, value)
+  }
+  const suffix = query.size === 0 ? "" : `?${query}`
+  const orders = await requestJson(`${ordersUrl(accountId)}${suffix}`, decodeOrders, { signal })
+  return [...orders].sort(byNewest)
+}
+
+/** GET …/orders/{id}/executions, 주문 한 건의 체결 목록 */
+export function fetchOrderExecutions(
+  accountId: number,
+  orderId: number,
+  signal?: AbortSignal
+): Promise<Execution[]> {
+  return requestJson(`${ordersUrl(accountId)}/${orderId}/executions`, decodeExecutions, { signal })
 }
 
 // 가정(사람 미결정, 되돌리기 쉬움): 주문 POST 제한 시간 10초

@@ -20,6 +20,25 @@ describe("queryKeys — 계좌별 키는 accountId 를 포함한다(EDGE-03)", (
     expect(keyFor(1)).toContain(1)
   })
 
+  it("주문 이력 키는 계좌와 필터 값을 모두 포함한다(필터가 바뀌면 다른 응답)", () => {
+    const base = queryKeys.orderHistory(1, { ticker: "005930" })
+
+    expect(base).not.toEqual(queryKeys.orderHistory(2, { ticker: "005930" }))
+    expect(base).not.toEqual(queryKeys.orderHistory(1, { ticker: "000660" }))
+    expect(base).not.toEqual(queryKeys.orderHistory(1, {}))
+    expect(base).toEqual(queryKeys.orderHistory(1, { ticker: "005930" }))
+  })
+
+  it("주문별 체결 키는 계좌와 주문번호를 포함한다", () => {
+    expect(queryKeys.orderExecutions(1, 7)).not.toEqual(queryKeys.orderExecutions(2, 7))
+    expect(queryKeys.orderExecutions(1, 7)).not.toEqual(queryKeys.orderExecutions(1, 8))
+  })
+
+  it("세금 요약 키는 계좌와 연도를 포함한다(연도 전환 중 옛 응답이 새 연도를 덮지 않음)", () => {
+    expect(queryKeys.taxSummary(1, 2025)).not.toEqual(queryKeys.taxSummary(2, 2025))
+    expect(queryKeys.taxSummary(1, 2025)).not.toEqual(queryKeys.taxSummary(1, 2024))
+  })
+
   it("시세 키는 종목 기준이다", () => {
     expect(queryKeys.currentPrice("005930")).not.toEqual(queryKeys.currentPrice("000660"))
   })
@@ -32,6 +51,11 @@ describe("무효화 키", () => {
   it("미체결 키는 «orders» 로 시작해 체결·주문 성공의 주문 무효화에 함께 걸린다", () => {
     expect(startsWith(queryKeys.openOrders(7), ["orders"])).toBe(true)
     expect(startsWith(queryKeys.openOrders(7), queryKeys.orders(7))).toBe(true)
+  })
+
+  it("주문 이력·주문별 체결 키도 «orders» 로 시작해 체결 수신 때 같이 다시 받는다", () => {
+    expect(startsWith(queryKeys.orderHistory(7, {}), queryKeys.orders(7))).toBe(true)
+    expect(startsWith(queryKeys.orderExecutions(7, 3), queryKeys.orders(7))).toBe(true)
   })
 
   it("체결 수신은 주문·포지션·계좌 상세를 계좌 구분 없이 무효화한다(이벤트에 계좌 ID 없음)", () => {

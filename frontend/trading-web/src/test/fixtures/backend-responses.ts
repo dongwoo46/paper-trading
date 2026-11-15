@@ -173,3 +173,31 @@ export const catalogSymbol = (ticker: string, name: string, market = "US") =>
 
 export const catalogSearchBody = (...items: string[]) =>
   `{"items":[${items.join(",")}],"returnedCount":${items.length},"totalCatalogCount":29,"totalSubscribedCount":20}`
+
+// 아래는 step-5 조회 화면용. trading-api OrderResponse.kt(ExecutionResponse) · TaxSummaryDto.kt(TaxSummaryResponse)
+export const executionItem = (overrides: Tokens = {}) =>
+  jsonObject({
+    executionId: "31",
+    executedQuantity: "4.5",
+    executedPrice: "71000.5000",
+    fee: "12.5",
+    executedAt: '"2026-11-15T01:03:04Z"',
+    ...overrides,
+  })
+
+export const taxSummaryItem = (overrides: Tokens = {}) =>
+  jsonObject({
+    id: "3",
+    accountId: "1",
+    taxYear: "2025",
+    totalRealizedPnl: "1234567.8900",
+    taxablePnl: "1200000",
+    estimatedTax: "1E-8",
+    status: '"DRAFT"',
+    computedAt: '"2026-01-02T03:04:05Z"',
+    ...overrides,
+  })
+
+/** trading-api 오류 본문 {status, code, message} (ApiErrorResponse.kt) */
+export const apiErrorBody = (status: number, code: string, message = "오류") =>
+  JSON.stringify({ status, code, message })

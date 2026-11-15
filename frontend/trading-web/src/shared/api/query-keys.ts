@@ -1,3 +1,5 @@
+import type { OrderListFilter } from "./orders"
+
 /** TanStack Query 키 한 곳, 계좌별 키는 accountId 를 포함해 계좌 전환 중 옛 응답이 새 화면을 덮지 못하게 함(EDGE-03) */
 export const queryKeys = {
   accounts: ["accounts"] as const,
@@ -6,11 +8,19 @@ export const queryKeys = {
   orders: (accountId: number) => ["orders", accountId] as const,
   // «orders» 로 시작해 체결·주문 성공 때의 주문 무효화에 함께 걸림
   openOrders: (accountId: number) => ["orders", accountId, "open"] as const,
+  // 주문 이력(거래 내역)은 필터 값이 키에 들어가 필터마다 다른 응답, «orders» 로 시작해 체결 때 함께 무효화
+  orderHistory: (accountId: number, filter: OrderListFilter) =>
+    ["orders", accountId, "history", filter] as const,
+  // 행 펼침 체결 목록, 체결이 쌓이면 같이 다시 받음
+  orderExecutions: (accountId: number, orderId: number) =>
+    ["orders", accountId, "executions", orderId] as const,
   positions: (accountId: number) => ["positions", accountId] as const,
   accountDetail: (accountId: number) => ["account-detail", accountId] as const,
   // 계좌 카드 목록(모든 모드), 예수금이 보여 체결·주문 성공 때 함께 무효화
   accountCards: ["account-cards"] as const,
   dailyBalances: (accountId: number) => ["daily-balances", accountId] as const,
+  // 연도가 키에 들어가 연도 전환 중 옛 연도 응답이 새 연도 화면을 덮지 못함
+  taxSummary: (accountId: number, taxYear: number) => ["tax-summary", accountId, taxYear] as const,
   // 대사는 누를 때만 조회, 다른 계좌 결과를 현재 계좌로 오인하지 않게 계좌별 키
   kisBalance: (accountId: number) => ["kis-balance", accountId] as const,
   // 시세는 종목 기준(계좌와 무관)

@@ -48,6 +48,10 @@ export function latestDailyBalance(rows: readonly DailyBalance[]): DailyBalance 
   )
 }
 
+/** 자산 추이 점 순서용 기준일 오름차순 사본(ISO 날짜라 문자열 비교가 날짜 순서) */
+export const sortDailyBalancesAscending = (rows: readonly DailyBalance[]): DailyBalance[] =>
+  [...rows].sort((a, b) => (a.businessDate < b.businessDate ? -1 : a.businessDate > b.businessDate ? 1 : 0))
+
 /** GET /api/accounts/{id}/daily-balances, 접두사가 /api/v1 아님(development-plan §4-1 20행) */
 export function fetchDailyBalances(
   accountId: number,

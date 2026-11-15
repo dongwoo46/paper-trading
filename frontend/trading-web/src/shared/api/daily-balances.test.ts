@@ -8,6 +8,7 @@ import {
   dailyBalanceRange,
   fetchDailyBalances,
   latestDailyBalance,
+  sortDailyBalancesAscending,
   type DailyBalance,
 } from "./daily-balances"
 import { ApiError } from "./error"
@@ -81,6 +82,30 @@ describe("latestDailyBalance — 마지막 행(DEC-06)", () => {
 
   it("행이 없으면 null(빈 상태)", () => {
     expect(latestDailyBalance([])).toBeNull()
+  })
+})
+
+describe("sortDailyBalancesAscending — 자산 추이 점 순서(서버 정렬 보장 없음)", () => {
+  const row = (businessDate: string, totalAssetValue = "2"): DailyBalance => ({
+    businessDate,
+    cashBalance: requireDecimal("1"),
+    stockMarketValue: requireDecimal("1"),
+    totalAssetValue: requireDecimal(totalAssetValue),
+    pnlAmount: requireDecimal("0"),
+    pnlRate: "0" as DailyBalance["pnlRate"],
+  })
+
+  it("기준일 오름차순(문자열 날짜 비교)으로 정렬한 새 배열을 돌려준다", () => {
+    const rows = [row("2026-11-14"), row("2026-02-03"), row("2026-11-02")]
+
+    const sorted = sortDailyBalancesAscending(rows)
+
+    expect(sorted.map((item) => item.businessDate)).toEqual(["2026-02-03", "2026-11-02", "2026-11-14"])
+    expect(rows.map((item) => item.businessDate)).toEqual(["2026-11-14", "2026-02-03", "2026-11-02"])
+  })
+
+  it("행이 없으면 빈 배열", () => {
+    expect(sortDailyBalancesAscending([])).toEqual([])
   })
 })
 
