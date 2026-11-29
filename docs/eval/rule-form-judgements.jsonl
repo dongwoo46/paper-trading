@@ -1,0 +1,1 @@
+{"kind":"duplicate","a":"PTQ2","b":"PTG1","verdict":"distinct","why":"PTG1 은 trading 전체(Kotlin·Java·Python)의 금액 계산 원칙, PTQ2 는 quant 서비스 금액 계산을 수수료·세금·잔고와 LEAN 경계 예외까지 좁힌 조항 — 겹치는 quant 금액은 PTQ2 가 이긴다(PTG1 Why 가 적음)","judged":"2026-11-29"}
