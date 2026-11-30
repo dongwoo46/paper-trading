@@ -5,12 +5,13 @@ Metric: interest-ledger-compliance
 
 ## 무엇이 바뀌었나
 
-2026-11-21 규칙 이사에서 원문 그대로 옮긴 `rules/domains/trading.md`(지시 7줄과 옛 PRD 본문 두 개)와 `rules/domains/market-data.md`(지시 2줄과 옛 PRD 본문 두 개)를 form v2 조항 꼴로 다시 썼다(trading PTG1~PTG4, market-data PTM1·PTM2).
+2026-11-21 규칙 이사에서 원문 그대로 옮긴 `rules/domains/trading.md`(지시 7줄과 옛 PRD 본문 두 개)와 `rules/domains/market-data.md`(지시 2줄과 옛 PRD 본문 두 개)를 form v2 조항 꼴로 다시 썼다(trading PTG1~PTG5, market-data PTM1·PTM2).
 
-- 옮긴 설명: 옛 PRD 본문 네 개(옛 `docs/PRD.md`, `backend/trading-api/docs/PRD.md`, `backend/collector-api/docs/PRD.md`, `backend/quant-worker/docs/PRD.md`)는 지시가 아니라 설명이라 `docs/reference/prd/` 의 `paper-trading.md`·`trading-api.md`·`collector-api.md`·`quant-worker.md` 로 원문 그대로 옮겼다(사람 결정 2026-11-29). 두 규칙 파일 목적 문단이 링크한다. 이 PRD 줄 166개가 순삭제 182줄의 대부분이다.
-- 합친 줄: 옛 CLAUDE.md «Use BigDecimal for Kotlin/Java», «Use Decimal for Python» 과 README «금액 계산에 부동소수점을 쓰지 않습니다» 는 PTG1 로 합쳤다(화면 문자열 부분은 `rules/ui-common.md` PTU5 가 이미 정함). README «주문 처리 흐름은 멱등이고, 상태 전이는 명시적이며 추적 가능해야» 는 멱등을 devkit FH1(2026-11-21 이사에서 옛 CLAUDE.md 같은 줄을 FH1 중복으로 판정한 결정 그대로, devkit failure-handling pointer 가 `.kt`·`.py` 에 닿음), 상태 전이를 PTG2, 추적을 PTG4 로 나눴다.
+- 옮긴 설명: 옛 PRD 본문 네 개(옛 `docs/PRD.md`, `backend/trading-api/docs/PRD.md`, `backend/collector-api/docs/PRD.md`, `backend/quant-worker/docs/PRD.md`)는 지시가 아니라 설명이라 `docs/reference/prd/` 의 `paper-trading.md`·`trading-api.md`·`collector-api.md`·`quant-worker.md` 로 원문 그대로 옮겼다(사람 결정 2026-11-29). 두 규칙 파일 목적 문단이 링크한다. rule-change-gate 가 센 순삭제 182줄(빈 줄·표 구분선·코드 울타리 같은 사소한 줄과 고쳐 쓴 줄을 뺀 수, `git diff --numstat` 의 지운 줄 수와 다름) 가운데 166줄이 이 PRD 줄이다.
+- 합친 줄: 옛 CLAUDE.md «Use BigDecimal for Kotlin/Java», «Use Decimal for Python» 과 README «금액 계산에 부동소수점을 쓰지 않습니다» 는 PTG1 로 합쳤다(화면 문자열 부분은 `rules/ui-common.md` PTU5 가 이미 정함). README «주문 처리 흐름은 멱등이고, 상태 전이는 명시적이며 추적 가능해야» 는 멱등을 PTG5, 상태 전이를 PTG2, 추적을 PTG4 로 나눴다. 첫 판은 멱등을 devkit FH1 에만 맡겼으나 FH1 이 체결·매칭 파일에 배달되지 않아(합동 리뷰 R1·S1, 아래 «리뷰 뒤 고침») PTG5 로 되살렸다.
+- 생성 표: AGENTS.md «Repo rules» 표는 devkit 1.3.0 입구 게이트(repo-table-stale)가 커밋을 막아 `agents-entry sync` 생성물을 그대로 넣었다. 지시가 아니라 색인이다.
 - 지시로 올린 주석: collector-api 옛 그림 위의 «새 코드는 그림이 아니라 이 자리를 따른다» 주석(914af05)은 지시라 PTM1 로 올렸다.
-- devkit 중복 판정: PTG1 은 DD13(Money 를 float 로 두지 않음)을 계산까지 좁힌다(`devkit:scope narrows DD13`). market-data 는 레포 사실뿐이라 `repo-only`. 조항 꼴 검사가 PTQ2↔PTG1 을 중복 후보로 뽑아 `docs/eval/rule-form-judgements.jsonl` 에 «distinct, 겹치는 quant 금액은 PTQ2 가 이긴다»로 판정을 남기고 PTG1 Why 에도 적었다.
+- devkit 중복 판정: PTG1 은 DD13 을 금액 계산까지 좁힌다(`devkit:scope narrows DD13`). market-data 는 레포 사실뿐이라 `repo-only`. 조항 꼴 검사가 PTQ2↔PTG1 을 중복 후보로 뽑아 `docs/eval/rule-form-judgements.jsonl` 에 «distinct, 겹치는 quant 금액은 PTQ2 가 이긴다»로 판정을 남기고 PTG1 Why 에도 적었다.
 - 이유가 없던 줄의 Why: 출처(옛 CLAUDE.md b4d1bc3, README, 사고 규칙 문서)에 이유가 없던 다섯 줄(PTG1~PTG4, PTM2)은 사람이 고른 안이다(2026-11-29 팝업). PTM1 의 Why 는 914af05 리뷰 고침 기록이다.
 - 참조 맞춤: `rules/backend-api.md` 머리 «`rules/domains/trading.md` «금융 안전»» 과 PTB2 Why ««상태 전이는 명시적»» 을 조항 기호 PTG1·PTG2 로 바꿨다(옛 절 이름이 사라짐).
 
@@ -58,7 +59,7 @@ Metric: interest-ledger-compliance
   → 잔존: 출처 제목이다. 그 아래 두 줄은 PTG1·PTG2·PTG4 와 devkit FH1 이 잇는다.
 
 - 삭제: - 주문 처리 흐름은 멱등이고, 주문·체결·정산 상태 전이는 명시적이며 모두 추적 가능해야 합니다.
-  → 잔존: 멱등은 devkit `failure-handling.md` FH1(2026-11-21 이사에서 옛 CLAUDE.md «All order execution flows must be idempotent» 를 FH1 중복으로 판정, pointer 가 `.kt` 에 닿음)이고 trading.md 목적 문단이 가리킨다. 상태 전이 명시는 PTG2, 추적 가능은 PTG4
+  → 잔존: 멱등은 `rules/domains/trading.md` PTG5(주문 처리 흐름은 멱등, 접수 FH1·잡 FH4·시세 이벤트 소비 FH5·외부 주문 호출 DA9). 상태 전이 명시는 PTG2, 추적 가능은 PTG4
 
 - 삭제: ## 제품 요구 — 옛 `docs/PRD.md`
   → 잔존: 출처 제목이다. `docs/reference/prd/paper-trading.md` 머리 출처 줄(옛 `docs/PRD.md`)
@@ -580,7 +581,18 @@ Metric: interest-ledger-compliance
 
 근거 문서: devkit `rules/common/guides/ai-doc-writing-how.md`(작성 표준)와 그 근거 `docs/research/ai-doc-official-guidance.md`.
 
-- 이유(rationale) 보존: 새 조항 6개 모두 `Why:` 줄을 갖는다. 출처 없는 추정 이유는 넣지 않았고, 출처에 이유가 없던 5줄은 사람이 고른 안이다(2026-11-29). PRD 의 설계 이유(패턴·데이터 흐름)는 지우지 않고 `docs/reference/prd/` 로 옮겼다.
+- 이유(rationale) 보존: 새 조항 7개 모두 `Why:` 줄을 갖는다. 출처 없는 추정 이유는 넣지 않았고, 출처에 이유가 없던 5줄은 사람이 고른 안이다(2026-11-29). PRD 의 설계 이유(패턴·데이터 흐름)는 지우지 않고 `docs/reference/prd/` 로 옮겼다.
 - 강조 서식: 두 파일 모두 전후 굵게 0곳. 새로 더하지 않았다.
 - 골격(헤딩·불릿): 파일마다 pointer 머리말(그대로) · scope 줄 · `<!-- devkit:form v2 -->` · 목적 문단 · `## 조항` · 조항. PRD 문서는 원래 제목·절·코드 블록 그대로다.
-- 분량 판정: 규칙 두 파일 268줄 → 43줄(PRD 설명 222줄이 `docs/reference/prd/` 네 파일로 옮겨감, 머리 출처 줄을 더해 230줄). 꼴 검사: `doc-form-check.js --root . --list` 레포 `rules/` 위반 합계 203 → 24, `rule-form-check.js --root .` 파일 2개 → 4개, 중복 후보 1쌍 판정됨(PTQ2↔PTG1).
+- 분량 판정: 규칙 두 파일 268줄 → 43줄(PRD 설명 222줄이 `docs/reference/prd/` 네 파일로 옮겨감, 머리 출처 줄을 더해 230줄). 꼴 검사: `doc-form-check.js --root . --list` 레포 `rules/` 위반 합계 203 → 24, `rule-form-check.js --root .` 파일 2개 → 4개, 중복 후보 1쌍 판정됨(PTQ2↔PTG1). 수치는 devkit 1.3.0 도구 기준이다(1.4.0 에선 위반 204 → 25, 코드 리뷰 재측정).
+
+## 리뷰 뒤 고침(2026-11-30 합동 리뷰 1회차)
+
+합동 리뷰(코드·정합성) 막는 지적 0, 고칠 것 4건(코드 R1~R4)과 정합성 고칠 것 1건(S1, R1 과 같은 문제)을 같은 PR 에서 고쳤다. 실행 비교의 after 팔은 고치기 전 판인데, 과제가 닿는 PTG1·PTG4 는 고친 뒤 범위가 넓어지거나 같을 뿐 좁아지지 않아 다시 재지 않았다.
+
+- PTG5(R1·S1, 회귀): README «주문 처리 흐름은 멱등»을 목적 문단의 «devkit FH1 이 정한다»에만 맡겼더니, `rule-pointer --list` 로 보면 devkit failure-handling 은 `OrderCommandService.kt` 에만 오고 `ExecutionProcessor.kt`·`LocalMatchingEngine.kt` 에는 오지 않았다. 원문은 trading.md 본문이라 trading-api 모든 `.kt` 에 배달됐으니 배달을 좁힌 것이다. 조항 PTG5 로 되살리고 접수 FH1·잡 FH4·시세 이벤트 소비 FH5·외부 주문 호출 DA9 를 기호로 지목했다(사람 결정 2026-11-30 팝업). Why 는 PRD 사실(Redis 트리거와 30초 보조 스케줄러 두 길, `LocalMatchingScheduler.kt` `fixedDelay = 30_000`)이다. 고친 뒤 `ExecutionProcessor.kt` 에 PTG5 가 배달됨을 `rule-pointer --list` 로 확인했다.
+- 증거 문서(R2·S1): «devkit failure-handling pointer 가 `.kt`·`.py` 에 닿음»은 측정과 달라 지웠다.
+- PTG4 Why(R3): «변경마다 원장 항목(`AccountLedger`)»이 주문·포지션 변경까지 현금 원장 행을 요구하는 것으로 읽혀, «변경마다 기록과 이벤트(예: 예수금 변경은 `AccountLedger` 항목)»로 고쳤다.
+- PTG1(R4): devkit DD13 괄호 요약 «Money 를 float 로 두지 않음»이 DD13 의 원시 타입·값 객체 부분을 빠뜨려, 요약을 빼고 «DD13 을 금액 계산까지 좁힌다»로 기호만 지목했다.
+- 증거 문서(R5·S4): 순삭제 182줄이 게이트 기준 수임을 밝히고, AGENTS.md 생성 표를 «무엇이 바뀌었나»에 적었다.
+- findings 로 넘긴 후속: `docs/adr/rule-migration-2026-11-21.md` 의 trading.md 줄 번호 참조 어긋남(R6, 이사 시점 기록), `rules/backend-api.md:12` 의 같은 DD13 요약(R4 기존분), PTG1 Why 안의 우선순위 문장 자리(S3), collector PRD 그림 위 주석 한 줄 바꿈(S2, 대조표에 밝힘), `rules/backend-api.md` 머리 «devkit 은 Kotlin 에 팀 규칙을 자동 전달하지 않는다» 가 파일마다 다른 실측과 어긋남(정합성 참고).
