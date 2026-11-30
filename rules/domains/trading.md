@@ -23,5 +23,5 @@ why: 계좌·주문·체결·포지션·정산의 금액과 상태 전이를 다
 - 모든 금융 상태 변경은 감사할 수 있고 이벤트로 추적할 수 있어야 한다.
   Why: 손익·예수금을 나중에 재현·대사하려면 변경마다 기록과 이벤트가 남아야 한다(예: 예수금 변경은 `AccountLedger` 항목, 사람 결정 2026-11-29). — enforce: review
 <!-- gt:PTG5 -->
-- 주문 처리 흐름(주문 접수, 체결·매칭, 그 결과의 계좌·포지션·원장 반영)은 멱등이어야 한다. HTTP 주문 접수는 devkit FH1, 스케줄러 잡은 FH4, Redis 시세 이벤트 소비는 FH5, 외부 주문 호출은 DA9 를 따른다.
-  Why: LOCAL 체결은 Redis Pub/Sub 트리거와 30초 보조 스케줄러 두 길로 같은 주문을 다시 보고(`docs/reference/prd/trading-api.md`), 멱등이 아니면 같은 주문이 두 번 체결된다. devkit FH1 은 체결·매칭 파일(`ExecutionProcessor.kt`·`LocalMatchingEngine.kt`)에 배달되지 않아 이 조항으로 둔다(2026-11-30 합동 리뷰 R1·S1, 사람 결정 2026-11-30). — enforce: review
+- 주문 처리 흐름(주문 접수, 체결·매칭, 그 결과의 계좌·포지션·원장 반영)은 멱등이어야 한다. HTTP 주문 접수는 devkit FH1, 스케줄러 잡은 FH4, 외부 주문 호출은 DA9 를 따른다.
+  Why: 시세 tick 마다 `QuoteEventListener` 가 `LocalMatchingEngine.tryMatchPendingOrders` 로 같은 PENDING·PARTIAL 주문을 다시 매칭하고 GTD 만료 취소 스케줄러(`LocalMatchingScheduler`)도 같은 주문을 건드려, 멱등이 아니면 같은 주문이 두 번 체결·반영된다. devkit FH1 은 체결·매칭 파일(`ExecutionProcessor.kt`·`LocalMatchingEngine.kt`)에 배달되지 않아 이 조항으로 둔다(2026-11-30 합동 리뷰 R1·S1, 사람 결정 2026-11-30). — enforce: review

@@ -59,7 +59,7 @@ Metric: interest-ledger-compliance
   → 잔존: 출처 제목이다. 그 아래 두 줄은 PTG1·PTG2·PTG4 와 devkit FH1 이 잇는다.
 
 - 삭제: - 주문 처리 흐름은 멱등이고, 주문·체결·정산 상태 전이는 명시적이며 모두 추적 가능해야 합니다.
-  → 잔존: 멱등은 `rules/domains/trading.md` PTG5(주문 처리 흐름은 멱등, 접수 FH1·잡 FH4·시세 이벤트 소비 FH5·외부 주문 호출 DA9). 상태 전이 명시는 PTG2, 추적 가능은 PTG4
+  → 잔존: 멱등은 `rules/domains/trading.md` PTG5(주문 처리 흐름은 멱등, 접수 FH1·잡 FH4·외부 주문 호출 DA9). 상태 전이 명시는 PTG2, 추적 가능은 PTG4
 
 - 삭제: ## 제품 요구 — 옛 `docs/PRD.md`
   → 잔존: 출처 제목이다. `docs/reference/prd/paper-trading.md` 머리 출처 줄(옛 `docs/PRD.md`)
@@ -590,9 +590,16 @@ Metric: interest-ledger-compliance
 
 합동 리뷰(코드·정합성) 막는 지적 0, 고칠 것 4건(코드 R1~R4)과 정합성 고칠 것 1건(S1, R1 과 같은 문제)을 같은 PR 에서 고쳤다. 실행 비교의 after 팔은 고치기 전 판인데, 과제가 닿는 PTG1·PTG4 는 고친 뒤 범위가 넓어지거나 같을 뿐 좁아지지 않아 다시 재지 않았다.
 
-- PTG5(R1·S1, 회귀): README «주문 처리 흐름은 멱등»을 목적 문단의 «devkit FH1 이 정한다»에만 맡겼더니, `rule-pointer --list` 로 보면 devkit failure-handling 은 `OrderCommandService.kt` 에만 오고 `ExecutionProcessor.kt`·`LocalMatchingEngine.kt` 에는 오지 않았다. 원문은 trading.md 본문이라 trading-api 모든 `.kt` 에 배달됐으니 배달을 좁힌 것이다. 조항 PTG5 로 되살리고 접수 FH1·잡 FH4·시세 이벤트 소비 FH5·외부 주문 호출 DA9 를 기호로 지목했다(사람 결정 2026-11-30 팝업). Why 는 PRD 사실(Redis 트리거와 30초 보조 스케줄러 두 길, `LocalMatchingScheduler.kt` `fixedDelay = 30_000`)이다. 고친 뒤 `ExecutionProcessor.kt` 에 PTG5 가 배달됨을 `rule-pointer --list` 로 확인했다.
+- PTG5(R1·S1, 회귀): README «주문 처리 흐름은 멱등»을 목적 문단의 «devkit FH1 이 정한다»에만 맡겼더니, `rule-pointer --list` 로 보면 devkit failure-handling 은 `OrderCommandService.kt` 에만 오고 `ExecutionProcessor.kt`·`LocalMatchingEngine.kt` 에는 오지 않았다. 원문은 trading.md 본문이라 trading-api 모든 `.kt` 에 배달됐으니 배달을 좁힌 것이다. 조항 PTG5 로 되살리고 접수 FH1·잡 FH4·시세 이벤트 소비 FH5·외부 주문 호출 DA9 를 기호로 지목했다(사람 결정 2026-11-30 팝업). 고친 뒤 `ExecutionProcessor.kt` 에 PTG5 가 배달됨을 `rule-pointer --list` 로 확인했다.
 - 증거 문서(R2·S1): «devkit failure-handling pointer 가 `.kt`·`.py` 에 닿음»은 측정과 달라 지웠다.
 - PTG4 Why(R3): «변경마다 원장 항목(`AccountLedger`)»이 주문·포지션 변경까지 현금 원장 행을 요구하는 것으로 읽혀, «변경마다 기록과 이벤트(예: 예수금 변경은 `AccountLedger` 항목)»로 고쳤다.
 - PTG1(R4): devkit DD13 괄호 요약 «Money 를 float 로 두지 않음»이 DD13 의 원시 타입·값 객체 부분을 빠뜨려, 요약을 빼고 «DD13 을 금액 계산까지 좁힌다»로 기호만 지목했다.
 - 증거 문서(R5·S4): 순삭제 182줄이 게이트 기준 수임을 밝히고, AGENTS.md 생성 표를 «무엇이 바뀌었나»에 적었다.
 - findings 로 넘긴 후속: `docs/adr/rule-migration-2026-11-21.md` 의 trading.md 줄 번호 참조 어긋남(R6, 이사 시점 기록), `rules/backend-api.md:12` 의 같은 DD13 요약(R4 기존분), PTG1 Why 안의 우선순위 문장 자리(S3), collector PRD 그림 위 주석 한 줄 바꿈(S2, 대조표에 밝힘), `rules/backend-api.md` 머리 «devkit 은 Kotlin 에 팀 규칙을 자동 전달하지 않는다» 가 파일마다 다른 실측과 어긋남(정합성 참고).
+
+## 리뷰 뒤 고침(2026-11-30 재리뷰 2회차)
+
+R1·R3·R4 는 닫힘. 1회차 고침이 만든 새 지적 둘을 같은 PR 에서 고쳤다.
+
+- PTG5 Why(N1): 1회차 Why «Redis 트리거와 30초 보조 스케줄러 두 길로 같은 주문을 다시 봄»은 PRD 와 `LocalMatchingScheduler.kt` 머리 주석만 따른 것이었다. 실제 스케줄러(`cancelExpiredGtdOrders`, `fixedDelay = 30_000`)는 GTD 만료 취소만 하고 재매칭 코드는 없다. Why 를 코드 경로로 바꿨다: 시세 tick 마다 `QuoteEventListener` 가 `LocalMatchingEngine.tryMatchPendingOrders` 로 같은 PENDING·PARTIAL 주문을 다시 매칭하고, GTD 만료 취소 스케줄러도 같은 주문을 건드린다.
+- PTG5 본문(N2): «Redis 시세 이벤트 소비는 FH5»를 뺐다. FH5 는 ack·재전달이 있는 소비자 규칙이라 ack 가 없는 Redis Pub/Sub 에 맞지 않고, 원문에 없는 동작을 지목했다. 남은 지목은 접수 FH1·잡 FH4·외부 주문 호출 DA9 다.
