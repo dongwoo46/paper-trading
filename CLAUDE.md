@@ -116,3 +116,5 @@ trading-web:      cd frontend/trading-web && npm run build
 - If duplicate state files are found outside root `docs/`, leave them untouched.
 
 ⚠️ If session context is overloaded, switch to a new session
+
+@AGENTS.md

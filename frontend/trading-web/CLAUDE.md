@@ -1,24 +1,20 @@
-@../../CLAUDE.md
+# trading-web — 에이전트 지침
 
-## trading-web
-운영 대시보드 UI
-React / TypeScript / Vite
+> 이 앱은 2026-11-15 shadcn/ui Base Nova 로 처음부터 다시 만들었습니다. 기준 문서는 `docs/features/running/trading-web-shadcn-rebuild/`(feature-spec · screen-spec-v3 · development-plan)입니다. 이 파일은 요약이고, 어긋나면 그 문서가 이깁니다.
+> UI 작업은 `docs/UI_GUIDE.md` 를 먼저 적용합니다. 아래 «D», «RULE» 는 development-plan·feature-spec 의 번호입니다.
 
-빌드 검증: npm run build
+## 스택·명령
 
-## 아키텍처
-FSD 구조: pages → features → entities → shared (역방향 의존 금지)
-API 호출은 shared/api/로 일원화, feature에서 직접 fetch 금지
+- React 19 · TypeScript · Vite · Tailwind 4 · shadcn/ui(`base-nova`, base `base`) · 서버 상태는 TanStack Query(step 2 이후 도입)
+- 명령(모두 `frontend/trading-web` 에서): `npm run build` · `npm run lint` · `npm test -- --run`
+- Node 는 26 입니다(`.nvmrc` 한 곳, CI 가 그 파일을 읽음 — 사용자 결정 2026-11-15). 시험 도구는 Node 20 시절 고정값 vitest 4.1.x · jsdom 28.1.x · react-router 7 그대로이며(D12), 올리려면 사람 결정이 필요합니다.
+- 개발 서버 프록시 표는 `proxy.config.ts` 한 곳입니다(D10). 대상 주소는 `VITE_TRADING_API_TARGET`·`VITE_COLLECTOR_API_TARGET`·`VITE_QUANT_API_TARGET` 로 바꿉니다.
 
-## 코드 규칙
-- any 금지, 불명확 타입은 unknown + 타입 가드
-- 함수형 컴포넌트만 사용
-- 상태 최소화, 서버 상태는 전용 관리 도구 사용
-- 사이드이펙트는 useEffect 내부에서만 처리
-- 로딩/에러/빈 상태 분리해서 사용자에게 명시
+## 폴더 (D7)
 
-## 안정성
-- 서버 계약(API 스키마/타입) 우회 금지
-- 금액·수량 포맷 단일화, 임의 반올림/절삭 금지
-- 인증 토큰/시크릿 평문 저장·로그 금지
-- 핵심 비즈니스 계산 UI 재구현 금지, 서버 값 우선
+`src/app` → `src/pages` → `src/features` → `src/shared`(api·lib·ui) 계층. shadcn 컴포넌트 위치는 `src/shared/ui` 이고 `components.json` 의 별칭이 가리킵니다.
+
+## 규칙 색인
+
+- 폴더 계층·API 호출 경계·시험 전용 자료: `rules/architecture.md`
+- 금융 값 표기·주문 멱등성·확인 단계·비밀값 표시·원장 대사·데이터 출처·옛 디자인 자산·작업 방식(RULE-03·04·07·10·11·12·13): `rules/ui-common.md`
