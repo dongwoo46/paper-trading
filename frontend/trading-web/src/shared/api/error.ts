@@ -1,3 +1,5 @@
+import { redactSensitiveText } from "@/shared/lib/redact"
+
 import type { DecodeError } from "./decode"
 
 export type ApiErrorKind = "http" | "network" | "decode"
@@ -54,8 +56,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asText = (value: unknown): string | null =>
   typeof value === "string" ? value : null
 
+// 가림 먼저, 자른 뒤에는 토큰 일부만 남아 모양 검사를 빠져나감(P5)
 function clip(text: string | null): string | null {
-  return text === null ? null : text.slice(0, RAW_MESSAGE_LIMIT)
+  return text === null ? null : redactSensitiveText(text).slice(0, RAW_MESSAGE_LIMIT)
 }
 
 // FastAPI 검증 오류 항목의 input(요청 값) 유출 방지로 msg 만 사용
@@ -108,6 +111,18 @@ export function networkApiError(): ApiError {
     code: null,
     service: "unknown",
     userMessage: "서버에 연결하지 못했습니다. 네트워크를 확인해 주세요.",
+    rawMessage: null,
+  })
+}
+
+/** 제한 시간 안에 응답이 없음, 서버가 받았는지 모르는 점은 연결 실패와 같아 kind 는 network */
+export function timeoutApiError(): ApiError {
+  return new ApiError({
+    kind: "network",
+    status: 0,
+    code: null,
+    service: "unknown",
+    userMessage: "서버 응답을 기다리다 시간이 지났습니다.",
     rawMessage: null,
   })
 }

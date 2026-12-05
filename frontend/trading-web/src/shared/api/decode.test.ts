@@ -5,6 +5,7 @@ import {
   decodeArray,
   decodeBoolean,
   decodeDecimal,
+  decodeEmptyBody,
   decodeNullable,
   decodeObject,
   decodeOneOf,
@@ -141,6 +142,16 @@ describe("decodeRecord · decodeArray · decodeObject", () => {
       decodeObject({ deposit: decodeDecimal })({}, "account")
     )
     expect(error.path).toBe("account.deposit")
+  })
+})
+
+describe("decodeEmptyBody (204 응답)", () => {
+  it("빈 본문(null)은 undefined 로 받는다", () => {
+    expect(decodeEmptyBody(null, "response")).toBeUndefined()
+  })
+
+  it("본문이 있으면 거부한다(예상 밖 응답을 성공으로 삼키지 않음)", () => {
+    expect(failure(() => decodeEmptyBody({ ok: true }, "response")).path).toBe("response")
   })
 })
 
