@@ -166,3 +166,31 @@ describe("requestJson — 실패는 모두 ApiError (D14)", () => {
     expect(error).toBeInstanceOf(RangeError)
   })
 })
+
+describe("requestJson — 제한 시간(timeoutMs)", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("제한 시간 안에 응답이 없으면 연결 실패와 같은 network 오류로 끝낸다(fetch 가 중단 신호를 무시해도)", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<never>>(() => new Promise(() => undefined))
+    vi.stubGlobal("fetch", fetchMock)
+
+    const pending = caught(() => requestJson("/slow", decodeString, { timeoutMs: 1000 }))
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const error = await pending
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ kind: "network", status: 0 })
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true)
+  })
+
+  it("제한 시간 안에 오면 정상으로 읽고 타이머를 남기지 않는다", async () => {
+    vi.useFakeTimers()
+    stubFetch(fakeResponse(200, '"ok"'))
+
+    await expect(requestJson("/fast", decodeString, { timeoutMs: 1000 })).resolves.toBe("ok")
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

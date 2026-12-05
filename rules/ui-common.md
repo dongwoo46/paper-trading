@@ -32,3 +32,27 @@ why: trading-web 의 React·TypeScript 코드, API 호출, 금액 표시, 프록
 <!-- gt:PTU7 -->
 - 백엔드에 컨트롤러 경로를 더하면 `proxy.config.ts` 의 경로 접두사 표도 함께 고친다.
   Why: 브라우저는 백엔드를 직접 부르지 못해 개발 서버와 `preview` 가 이 표로 경로 접두사별로 나눠 보낸다(옛 frontend/trading-web/README.md, e8bacfe). — enforce: test:frontend/trading-web/src/test/proxy-table.test.ts · review
+<!-- gt:PTU8 -->
+- 주문은 폼마다 새 멱등키를 쓰고, 제출 중에는 중복 제출을 막는다. (RULE-04)
+  Why: 루트 CLAUDE.md 가 모든 주문 실행 흐름을 멱등하게 요구한다(feature-spec RULE-04 근거). — enforce: review
+<!-- gt:PTU9 -->
+- 주문 취소·구독 해지·세금 재계산은 확인 단계를 거친다. (RULE-07)
+  Why: 되돌리기 어려운 동작이라 스펙이 확인 단계를 요구한다(feature-spec RULE-07, 주문 취소는 v2 규칙, 해지·재계산 확인은 보강). — enforce: review
+<!-- gt:PTU10 -->
+- 브로커 앱키·토큰 같은 비밀값은 화면에 입력·표시하지 않는다. 계좌번호는 가운데 자리를 가린다. (RULE-11)
+  Why: 루트 CLAUDE.md 보안 규칙(비밀값 평문 저장·로깅 금지)과 FLAG-11 확정에서 온 규칙이다(feature-spec RULE-11). — enforce: review
+<!-- gt:PTU11 -->
+- 원장 대사 불일치를 화면에서 자동으로 고치지 않는다. (RULE-12)
+  Why: 루트 CLAUDE.md 가 금융 상태를 암묵적으로 바꾸지 않고 감사 가능하게 둘 것을 요구한다(feature-spec RULE-12, FLAG-15·18). — enforce: review
+<!-- gt:PTU12 -->
+- API 가 없는 영역은 가짜·예시 데이터로 채우지 않고 화면에서 뺀다. (RULE-13)
+  Why: 스펙 v3 원칙 6 에서 온 규칙이다(feature-spec RULE-13). — enforce: review
+<!-- gt:PTU13 -->
+- 옛 `frontend/trading-web` 의 토큰·스타일·컴포넌트를 참고하거나 가져오지 않고, 옛 파일·git 이력을 열어 디자인을 옮기지 않는다. (RULE-10)
+  Why: 사람의 절대 지시이고, import 검사는 옛 폴더 삭제 뒤 검사력이 0 이라 파일 blob 해시와 옛 CSS 변수 이름 일치를 시험으로 잡는다(feature-spec RULE-10, development-plan D15). — enforce: test:frontend/trading-web/src/test/guards/source-guards.test.ts
+<!-- gt:PTU14 -->
+- 금융·상태 변경 로직은 시험을 먼저 쓴다(Red → Green). 시험이 실패하면 고칠 것은 코드다.
+  Why: 루트 CLAUDE.md 개발 절차가 비즈니스 로직 변경에 TDD 를 요구한다. — enforce: review
+<!-- gt:PTU15 -->
+- 서버 응답 모양이 development-plan §4-1 과 다르면 멈추고 묻는다. 이 기능에서는 백엔드와 루트 `CLAUDE.md` 를 고치지 않는다.
+  Why: 계획 §4-1(FLAG-08 대조 결과)과 실제 응답이 다르면 멈추고 확인하도록 계획이 정했다(development-plan 312행). — enforce: review

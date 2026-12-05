@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
     preview: { proxy },
     test: {
       environment: "jsdom",
+      globalSetup: ["./src/test/global-timezone.ts"],
       include: ["src/**/*.test.{ts,tsx}"],
     },
   }

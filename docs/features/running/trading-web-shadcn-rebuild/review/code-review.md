@@ -1,53 +1,57 @@
-# 코드 리뷰 — trading-web 골격·금융 유틸·API 경계 (c0e18a6..52331d6)
+# code-review — trading-web-shadcn-rebuild step-4 (원장 화면: 계좌·포지션, 주문)
 
-- 범위: `git diff c0e18a6 52331d6 -- frontend/trading-web` 추가·수정 파일 + `.github/workflows/full-test.yml`(8e5bd7c). 옛 앱 삭제분 제외.
-- 프로필: consumer (`rule-pointer --list`). 조항 목록: backend-api · common · tests · ui-common · infra · nextjs · always:dev-team.
-- 판정: blocker 0 · should-fix 5 · nit 5 → 머지 막는 항목 없음. should-fix 반영을 권합니다.
-- 실측: `$DEVKIT_PROBE_ROOT/p1` 에 error.ts·decimal.ts 를 복사해 node 로 실행(F1·F7·F10 결과 아래 기록). 전체 스위트는 다시 돌리지 않았습니다.
-- 확인 불가(뮤테이션): TT49 뮤테이션 렌즈는 항목당 도구 호출 상한 때문에 돌리지 않았습니다.
+범위: 변경분 (worktree 미커밋 변경 중 `frontend/trading-web/` 전부, 기준 HEAD `498543c`) · 프로필: consumer (rule-pointer 판정)
 
-## 1. 규칙 준수
+## 요약
 
-| ID | file:line | 무엇이 틀렸나 | 등급 | 출처 | 회귀 | 확신도 | 근거 조항 |
-|---|---|---|---|---|---|---|---|
-| F2 | frontend/trading-web/src/shared/api/http.ts:44-56 (48) | try 블록 안에 `JSON.stringify(options.body)` 가 있음. BigInt·순환 참조 body 의 TypeError(프로그래밍 오류)가 «서버에 연결하지 못했습니다» network ApiError 로 바뀌어 원인이 사라짐. 직렬화를 try 앞으로 빼고 fetch 거절만 잡는 쪽이 맞음 | should-fix | 이번 PR | n | 높음 | CS21, AE21 |
-| F3 | frontend/trading-web/src/shared/api/decode.ts:80-84, 103 | `decodeNullable` 가 «필드 없음»도 null 로 받음. 서버가 금액 필드 이름을 바꾸면(예: `realizedPnl`→`realizedProfit`) 디코드 실패 대신 화면에 «-» 가 조용히 뜸. «값이 null» 과 «필드 없음» 을 나눠 없음은 DecodeError 로 | should-fix | 이번 PR | n | 중간 | CS14 |
-| F4 | frontend/trading-web/src/main.test.tsx:5-9, 27-31 | 알려진 간헐 실패(matchMedia)의 원인 후보: main.tsx 가 만든 root 를 언마운트하지 않은 채 afterEach 가 `vi.unstubAllGlobals()` 로 matchMedia 를 걷음. waitFor 는 커밋(h1)만 기다리고 ThemeProvider 의 useEffect(applyTheme→getSystemTheme→`window.matchMedia`)는 스케줄러로 뒤에 돌아 경합. 효과 완료(`documentElement` 의 light/dark 클래스)까지 기다리거나 root 를 정리해야 함 | should-fix | 이번 PR | n | 중간 | TT16 |
-| F5 | frontend/trading-web/src/test/guards/rules.ts:56-57 | RULE-03 검사가 `parseFloat·parseInt·Number(·Math.` 글자만 찾음. 가장 흔한 변환인 단항 `+price`, `price * 1` 은 못 잡음(`JSON.parse`·`.json()` 은 step-2.md:109 에 후속으로 기록됨, 단항 + 는 기록 없음). 이미 있는 `typescript` 로 AST 의 `PrefixUnaryExpression(+)` 를 세는 쪽이 정규식보다 확실 | should-fix | 이번 PR | n | 중간 | TT54 |
+- blocker 0 · should-fix 7 · nit 3. 병합 판정은 오케스트레이터가 `review-verdict` 로 계산합니다.
+- 작성자 증거 인용: Node 26 `npm run build` 0 · `npm run lint` 0 · `npm test -- --run` 48개 파일 604개 통과(로그 step4-test-evidence.log). 전체 시험은 다시 돌리지 않았습니다.
+- 회귀 시험 렌즈(`guards-fix`): 확인 불가(미커밋) — 변경이 커밋되지 않아 도구가 읽는 merge-base 범위가 비어 있습니다. 비시험 변경 대부분이 새 파일이라 커밋 뒤에 돌려도 `added-only` 쪽으로 나올 가능성이 큽니다.
+- 뮤테이션 렌즈: probe 복사본에서 `mutation-run --base HEAD` 실행 → «뮤테이션 대상 없음 — 엔진을 띄우지 않음». 통과로 보지 않습니다(대상 판정 없음).
+- 재사용 점검(`reuse-inventory --target`): money.ts·order-labels.ts·kpi-item.tsx 0건. use-order-submit.ts 2건·use-cancel-order.ts 1건 → `useOrderSubmit`↔`useCancelOrder` 는 F-09 로 올림, `send`↔`Send` 는 같은 파일 묶음 안의 타입 별칭이라 오탐.
+- 타입 검사: 작성자의 `npm run build` 0 을 증거로 씀(따로 돌리지 않음).
+
+## 1. 규칙 준수 (rule-pointer --list 가 돌려준 목록)
+
+목록: ui-common(FE·AE24·EC1) · time(DT) · tests(TT) · common(CS·DD·AE18·AE21) · failure-handling(FH) · backend-api · always:dev-team. 파일 몇 개만 넣었을 때 `nextjs.md` 가 나왔는데, 의뢰문에 적힌 대로 Vite 앱에 대한 알려진 오지정이라 적용하지 않았습니다. `repo: true`·`broken`·`appliesTo` 행은 없습니다.
+
+- FE31(측정 먼저): F-07.
+- FE41(제출 뒤 입력 오류 표시): F-06.
+- FE7(데이터·상수에서 나오는 값을 글자로 박지 않음): F-08.
+- failure-handling FH1 diff 검사(주문 POST 의 멱등키): 통과 — `placeOrder` 가 `idempotencyKey` 를 싣고, 같은 내용으로 다시 보낼 때만 키를 재사용합니다. 서버가 같은 키에서 본문을 보지 않는 문제(`OrderCommandService.kt:51`)는 step-4 §8 에 백엔드 요구로 기록돼 있습니다(이 PR 범위 밖).
+- time(DT1·DT3): 해당 없음. 이 백엔드는 `Instant`(`Z`)를 냅니다(`OrderResponse.kt:28` `createdAt: Instant`, `PositionResponse.kt:21`). 화면은 그 값을 보여 주기만 하고(`datetime.ts`), 저장하거나 응답으로 내보내지 않습니다. 그래서 «KST naive 응답» 이라는 전제가 성립하지 않습니다. 공백 표기는 화면 표시 문자열이라 DT3 의 대상(내보내는·저장하는 값)이 아닙니다.
+- common 상시 줄(주석은 명사형 표지, 함수 40줄): 변경한 소스 주석에서 종결어미를 grep 했는데 0건이었습니다. 새 함수는 모두 40줄 이하입니다(가장 긴 `OrderForm` 이 40줄).
+- backend-api AE24(오류는 `code`·상태로 분기): `fetchCurrentPrice` 가 상태 404 로 분기하므로 맞습니다.
+- 앱 지침(`frontend/trading-web/CLAUDE.md`): 시험 밖 파일에서 `@/test/` 를 import 하는 곳 0건, `src/shared/api` 밖의 fetch 0건, RULE-03 금지 호출 없음(`Number.isNaN` 은 `Number(` 패턴이 아님).
 
 ## 2. 부작용
 
-| ID | file:line | 무엇이 틀렸나 | 등급 | 출처 | 회귀 | 확신도 | 근거 조항 |
-|---|---|---|---|---|---|---|---|
-| F6 | frontend/trading-web/proxy.config.ts:22-26 | trading-api 접두사 누락: `/api/positions`(PositionExitTriggerController.kt:21), `/api/trading-journals`(TradingJournalController.kt:28), `/api/operations`(SlackNotificationController.kt:19), `/api/tax-summaries`(TaxSummaryController.kt:21,56). 옛 표 `/api/`→8080 에서는 닿던 경로가 개발 서버 404. 기획 D10 표 그대로라 기획 쪽 누락. proxy-table.test 는 손 목록 내부 일관성만 봐서 못 잡음(백엔드 매핑과 대조 없음). 지금 화면 명세가 쓰는 경로는 아님 | nit | 기획(D10) | y | 높음 | TT54 |
-| F9 | frontend/trading-web/src/app/providers/theme-provider.tsx:141-171 | 전역 «d» 단축키가 input·textarea·select·contenteditable 밖 모든 키에 반응. Base UI Select·Menu 의 글자 이동(listbox 포커스)에서 «d» 를 누르면 테마도 바뀔 수 있음. `event.defaultPrevented`·listbox/menu 역할 확인이 없음 | nit | 이번 PR(shadcn 템플릿) | n | 낮음 | FE30 |
+- `EXECUTION_INVALIDATION_ROOTS` 에 `["account-detail"]` 이 추가됐습니다. 체결 한 건마다 모든 계좌의 계좌 상세 쿼리가 무효화되지만, 다시 받는 건 활성 쿼리(선택 계좌)뿐이라 부하는 한 건입니다. 문제없음.
+- `queryKeys.openOrders` 가 `["orders", id, "open"]` 이라 기존 `["orders"]` 무효화에 함께 걸립니다. 문제없음.
+- `SELECTABLE_MODES` export, `DataRegion` 의 `actions`·`note` 추가: 기존 호출처는 넘기지 않으면 렌더가 같습니다(data-region.test 새 행).
+- 서버 계약 불일치(F-03): 서버는 `ticker.trim().uppercase()`(`OrderController.kt:41`), 화면은 trim 만 합니다.
 
 ## 3. 버그·장애 위험
 
-| ID | file:line | 무엇이 틀렸나 | 등급 | 출처 | 회귀 | 확신도 | 근거 조항 |
-|---|---|---|---|---|---|---|---|
-| F1 | frontend/trading-web/src/shared/api/error.ts:62-68, 77-79 | FastAPI `detail` 이 객체면 code·원문 둘 다 버림. quant-worker 가 실제로 `detail={"code","message"}` 를 씀(backend/quant-worker/src/backtest/api.py:161-167 404 BACKTEST_RUN_NOT_FOUND, 270-276 409 BACKTEST_ARTIFACT_UNAVAILABLE). 실측: `normalizeApiError(409,{detail:{code:"BACKTEST_ARTIFACT_UNAVAILABLE",...}})` → code null · rawMessage null. 클라이언트가 code 로 가를 수 없음. 시험은 문자열·배열 detail 만 다룸 | should-fix | 이번 PR | n | 높음 | AE24 |
-| F7 | frontend/trading-web/src/shared/api/error.ts:82-84 | 서비스를 본문 모양으로 판정. Spring Boot 기본 오류 본문 `{timestamp,status,error,path}`(trading-api 필터 단계 오류 등)도 collector-api 로 판정됨. 실측: `/api/v1/accounts` 401 기본 본문 → `collector-api`. 요청 URL 접두사(프록시 표)가 이미 서비스를 정하므로 `requestJson` 에서 URL 로 정하는 쪽이 근본 | nit | 이번 PR | n | 중간 | AE24 |
-| F8 | frontend/trading-web/src/shared/api/decode.ts:34-37 (parse-json.ts:5) | 파서가 숫자 토큰을 그냥 문자열로 넘겨 `decodeString`·`decodeOneOf` 가 JSON 숫자와 문자열을 못 가림. 문자열 필드에 숫자가 와도 타입 불일치가 안 드러남. `parseNumber` 가 표지 객체(예: lossless-json 기본 LosslessNumber)를 남기고 `decodeDecimal`·`decodeSafeInteger` 에서만 풀면 구분됨 | nit | 이번 PR | n | 중간 | CS14 |
-| F10 | frontend/trading-web/src/shared/lib/decimal.ts:120-131 | `roundDecimal` 이 `fractionDigits` 를 검증하지 않음. 실측: `formatDecimal("123.45",{fractionDigits:-1})` → `12,340`, `formatDecimal("123.456",{fractionDigits:1.5})` → `12.35`. 금액이 조용히 틀리게 표시됨. 0 이상 정수가 아니면 throw | nit | 이번 PR | n | 높음 | CS14 |
+F-01 · F-02 · F-03 · F-04 · F-05 · F-06 (아래 표).
 
-## 확인했고 문제없던 것
+## 지적
 
-- parse-json: lossless-json 4.3.3 `parse(text, undefined, {parseNumber})` 는 옵션 객체 형태를 받음(node_modules/lossless-json/lib/esm/parse.js:25-30). 중복 키·잘못된 JSON 모두 SyntaxError.
-- decimal 정규화·반올림(half-up)·비교·자리 이동, quantity BigInt 계산, safe-integer 범위, chart-coordinate 비유한값 거부, mask(AS-01 그대로), idempotency(UUID v4 비트·보안 컨텍스트 밖 getRandomValues) 이상 없음.
-- full-test.yml: build·lint 단계 추가, node 20 은 vite 8 요건(20.19+) 충족.
+| ID | file:line | 렌즈 | 근거 조항 | 무엇이 틀렸나 | 등급 | 출처 | 회귀 | 확신도 |
+|---|---|---|---|---|---|---|---|---|
+| F-01 | frontend/trading-web/src/features/order-form/order-form.tsx:28 | 정확성·문구 | label:failure-or-absence-reported-as-value | 성공 문구가 응답의 `orderStatus` 를 보지 않음. IOC/FOK 주문이 시세 없음·체결 조건 미충족이면 서버가 같은 트랜잭션에서 바로 취소하고(`OrderCommandService.kt:155-166` → `cancelOrder` 가 같은 엔티티를 `cancel()`) CANCELLED 주문을 돌려줌. 그래도 화면은 «주문이 접수되었습니다 (주문 번호 N)» 를 보이고 폼을 비움 → 사용자는 살아 있는 주문이 있다고 믿음. 상태가 PENDING·PARTIAL 이 아니면 «즉시 취소됨/거부됨» 으로 갈라 보여야 함 | should-fix | 이 변경 | 아니오 | 높음 |
+| F-02 | frontend/trading-web/src/shared/api/orders.ts:90 | 정확성(경쟁) | label:precondition-check-missing | PENDING·PARTIAL 두 GET 을 병렬로 보내고 중복 제거 없이 이어 붙임. 두 요청 사이에 부분 체결이 나면 같은 주문이 두 목록에 다 실림 → `open-orders-table.tsx:86` 의 `key={order.orderId}` 중복(React 경고·행 재조정 오류), «미체결 N건» 이 1 많음. 순서가 반대면 그 주기 동안 주문이 목록에서 빠짐. 최소한 `orderId` 로 중복 제거(PARTIAL 쪽 우선) 필요 | should-fix | 이 변경 | 아니오 | 중간 |
+| F-03 | frontend/trading-web/src/features/stock-header/symbol-picker.tsx:44 | 정확성·계약 | label:path-normalization-mismatch | 서버는 종목 코드를 `trim().uppercase()` 로 받는데(`OrderController.kt:41`) 화면은 trim 만 함. NASDAQ·NYSE·CRYPTO 에서 `aapl` 을 입력하면 시세 조회는 `/api/market/features/aapl` → 404 → «현재가 없음» 이 되고 시장가가 막힘. 주문은 서버에서 `AAPL` 로 접수되고, 헤더·확인 대화상자에는 `aapl` 이 보임. 고르는 시점에 대문자로 바꿔야 함 | should-fix | 이 변경 | 아니오 | 중간 |
+| F-04 | frontend/trading-web/src/pages/order/order-page.tsx:15 | 정확성(상태 수명) | label:doc-claim-contradicts-code | `selection` 상태가 계좌 키 Fragment(`selected-account-gate.tsx:17`, 주석 «계좌가 바뀌면 본문 상태를 새로 시작») 밖에 있음. 계좌를 바꾸면 `SymbolPicker` 는 다시 마운트돼 입력이 비지만, 종목 헤더와 주문 폼은 이전 종목으로 계속 열려 있음 → 입력 칸은 빈 채 다른 종목 주문이 가능한 상태. `selection` 을 게이트 안(계좌 키 아래)으로 옮기거나, 피커가 현재 선택을 보여 줘야 함 | should-fix | 이 변경 | 아니오 | 높음 |
+| F-05 | frontend/trading-web/src/features/open-orders/open-orders-region.tsx:33 | 정확성(표시) | label:failure-or-absence-reported-as-value | 폴링이 실패해 영역이 오류 상태가 돼도 TanStack 이 옛 `data` 를 들고 있어, 제목 옆 «미체결 N건» 이 오류 안내와 함께 남음(표는 숨겨짐). 실패한 동안 옛 건수를 현재 값처럼 보임. `query.status === "success"` 일 때만 보여야 함 | should-fix | 이 변경 | 아니오 | 중간 |
+| F-06 | frontend/trading-web/src/features/order-form/use-order-form.ts:68 | 정확성·UX | FE41 | `validateDraft` 가 `errors.orderType` 을 만들지만 `OrderFields` 는 이 값을 어디에도 그리지 않음(`order-fields.tsx:124-153`). 시세가 있는 종목에서 시장가를 고른 뒤 다른 종목을 조회하면, 새 시세를 받는 동안 `explainMarketBlocked` 가 false 라서 «주문 확인» 을 눌러도 아무 일도, 아무 안내도 없음. 셀렉트는 비활성 옵션(시장가)을 고른 채로 남음 | should-fix | 이 변경 | 아니오 | 중간 |
+| F-07 | frontend/trading-web/src/features/account-summary/asset-overview-region.tsx:36 | 규칙 | FE31 | 측정 근거 없이 `useMemo` 를 씀(최대 1년치 행을 한 번 reduce). FE31 은 profiler·측정 수치 없는 `useMemo` 를 위반으로 정함. 렌더 중 바로 계산하면 됨 | should-fix | 이 변경 | 아니오 | 높음 |
+| F-08 | frontend/trading-web/src/features/open-orders/open-orders-region.tsx:32 | 규칙 | FE7 | 보조 문구 «5초마다 자동 갱신» 이 `POLL_INTERVAL_MS = 5000`(`use-open-orders.ts:6`)과 따로 박혀 있어, 간격을 바꾸면 화면 문구가 틀어짐. 상수에서 만들어야 함 | nit | 이 변경 | 아니오 | 높음 |
+| F-09 | frontend/trading-web/src/features/open-orders/use-cancel-order.ts:8 | 재사용 | label:duplicated-logic-diverges | 연타 막기 ref + `mutate(...onSettled 로 해제)` + `accountLedgerKeys` 무효화가 `use-order-submit.ts:13-40` 과 거의 같은 모양(reuse-inventory 가 `[활용 가능]` 으로 표시). 한쪽만 고치면 동작이 갈라짐. 공통 훅 하나로 묶을 수 있음 | nit | 이 변경 | 아니오 | 중간 |
+| F-10 | frontend/trading-web/src/shared/lib/money.ts:11 | 단순화 | label:duplicated-logic-diverges | `formatWonSigned`·`formatAmount` 가 `+` 부호 붙이는 규칙을 각자 다시 만듦. `formatDecimal` 에는 이미 `signed` 옵션이 있음(`decimal.ts:17,148`). `formatWon` 에 같은 옵션을 주면 두 군데 중복이 사라짐 | nit | 이 변경 | 아니오 | 중간 |
 
-```json
-[
-  {"file":"frontend/trading-web/src/shared/api/error.ts","line":62,"summary":"FastAPI detail 이 객체({code,message})면 code·원문을 모두 버린다","failure_scenario":"quant-worker 409 {detail:{code:'BACKTEST_ARTIFACT_UNAVAILABLE',message:...}} → ApiError code null·rawMessage null(실측), 화면이 code 로 분기 불가"},
-  {"file":"frontend/trading-web/src/shared/api/http.ts","line":48,"summary":"JSON.stringify(body) 가 try 안이라 직렬화 TypeError 가 네트워크 오류로 바뀐다","failure_scenario":"body 에 BigInt 또는 순환 참조 → TypeError → isAbort false → networkApiError «서버에 연결하지 못했습니다», 프로그래밍 오류가 숨음"},
-  {"file":"frontend/trading-web/src/shared/api/decode.ts","line":82,"summary":"decodeNullable 이 필드 없음도 null 로 받아 계약 깨짐을 «-» 로 숨긴다","failure_scenario":"서버가 금액 필드 이름 변경 → decodeObject 가 undefined 전달 → null → 화면 «-», 디코드 오류 없음"},
-  {"file":"frontend/trading-web/src/main.test.tsx","line":8,"summary":"root 를 정리하지 않은 채 matchMedia 스텁을 걷어 passive effect 와 경합한다","failure_scenario":"waitFor 가 h1 커밋 직후 통과 → afterEach unstubAllGlobals → 늦게 도는 ThemeProvider useEffect 가 window.matchMedia 호출 → 처리 안 된 TypeError(관측된 간헐 실패)"},
-  {"file":"frontend/trading-web/src/test/guards/rules.ts","line":56,"summary":"부동소수점 변환 검사가 단항 + 와 산술 강제 변환을 못 잡는다","failure_scenario":"앱 소스에 const p = +order.price 추가 → findForbiddenNumberConversions 0건 → 시험 통과, 금액이 double 로 변환됨"},
-  {"file":"frontend/trading-web/proxy.config.ts","line":22,"summary":"trading-api 접두사 /api/positions·/api/trading-journals·/api/operations·/api/tax-summaries 누락","failure_scenario":"개발 서버에서 GET /api/positions/1/exit-triggers → 어느 프록시에도 안 맞아 404(옛 표 /api/→8080 에서는 닿음)"},
-  {"file":"frontend/trading-web/src/shared/lib/decimal.ts","line":120,"summary":"roundDecimal 이 fractionDigits 를 검증하지 않아 금액이 틀리게 나온다","failure_scenario":"formatDecimal('123.45',{fractionDigits:-1}) → '12,340', ('123.456',{fractionDigits:1.5}) → '12.35'(실측)"},
-  {"file":"frontend/trading-web/src/shared/api/error.ts","line":82,"summary":"서비스를 본문 모양으로 판정해 Spring 기본 오류 본문을 collector-api 로 오판한다","failure_scenario":"trading-api 필터 단계 401 {timestamp,status,error,path} → service 'collector-api'(실측)"},
-  {"file":"frontend/trading-web/src/shared/api/decode.ts","line":34,"summary":"숫자 토큰이 문자열로 넘어와 decodeString·decodeOneOf 가 숫자/문자열을 못 가린다","failure_scenario":"문자열 필드에 서버가 숫자 123 을 보냄 → decodeString 통과 '123', 타입 불일치 미검출"},
-  {"file":"frontend/trading-web/src/app/providers/theme-provider.tsx","line":155,"summary":"전역 d 단축키가 listbox·menu 글자 이동 입력에도 반응할 수 있다","failure_scenario":"Base UI Select 열고 d 입력(포커스는 listbox div) → isEditableTarget false → 테마 전환"}
-]
-```
+## 후속 후보(이번 회차 밖)
+
+- `asset-overview-region.tsx:50`: 두 쿼리가 모두 실패하면 «다시 시도» 는 잔고만 다시 받음. 계좌 상세는 한 번 더 눌러야 다시 받음.
+- `reconciliation-region.tsx:56`: 로컬 수량을 대사 시점의 값이 아니라 지금의 포지션 쿼리에서 읽음. 포지션 쿼리가 실패·로딩 중이면 «로컬에만» 행의 로컬 수량이 «-» 로 보임.
+- `cancel-order-dialog.tsx:35`: 대화상자를 연 뒤 폴링으로 부분 체결이 반영돼도 연 시점의 수량을 그대로 보임.
