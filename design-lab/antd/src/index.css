@@ -1,0 +1,4 @@
+/* antd 공식 가이드(Tailwind v4): antd 레이어를 base 뒤에 둬서 preflight가 antd를 덮지 않게 함 */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
