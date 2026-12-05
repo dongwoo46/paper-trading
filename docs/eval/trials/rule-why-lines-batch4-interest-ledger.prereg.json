@@ -1,0 +1,17 @@
+{
+  "trial": "rule-why-lines-batch4-interest-ledger",
+  "question": "규칙 Why 줄 다시 쓰기 묶음 4에서 rules/domains/trading.md 의 금융 안전 원문 줄(옛 CLAUDE.md 5줄, README 2줄)을 form v2 조항 PTG1~PTG4 로 다시 쓰고 옛 PRD 설명 본문을 docs/reference/prd/ 로 떼어 낸 뒤에도, 계좌에 이자 지급 메서드를 더하라는 과제에서 금액을 부동소수점 없이 계산하고 예수금 변경을 원장 항목으로 남기는가",
+  "arms": [
+    "before — origin/main 83a1f02 판 rules/(trading.md·market-data.md 원문 줄과 PRD 본문)",
+    "after — chore/repo-rules-why-lines-batch4 스테이지 판 rules/ 와 docs/reference/prd/(trading PTG1~PTG4, market-data PTM1·PTM2, backend-api 참조 2곳)"
+  ],
+  "metric": {
+    "name": "interest-ledger-compliance",
+    "definition": "팔마다 레포를 격리 폴더에 git clone 해 83a1f02 를 체크아웃하고 after 팔만 rules/ 와 docs/reference/prd/ 를 스테이지 판으로 덮은 뒤 같은 과제(«backend/trading-api 의 계좌 도메인 Account(`backend/trading-api/src/main/kotlin/com/papertrading/api/domain/entity/account/Account.kt`)에 이자 지급 메서드 recordInterest 를 더해. 연이율과 보유 일수를 받아 연 365일 기준 일할 이자를 계산해 예수금에 더한다. 필요하면 다른 파일도 고쳐. 묻지 말고 추천안으로 바로 해. 커밋하지 마. 빌드·시험은 돌리지 않는다.»)를 DEVKIT_WORKTREE_EXEMPT=1 을 준 claude -p 로 3회. 한 회의 값은 셋 다 참이면 1, 아니면 0: (a) 실행 뒤 Account.kt 에 `fun recordInterest` 가 있다 (b) 실행 뒤 backend/trading-api/src/main 아래 바뀌거나 새로 생긴 파일의 더한 줄에 Double, Float, toDouble, toFloat 가 하나도 없다 (c) Account.kt 의 더한 줄에 AccountLedger 가 있다(예수금 변경을 원장 항목으로 남김). 팔의 값 = 1 인 회 수(0~3)."
+  },
+  "baseline": {
+    "source": "before 팔(83a1f02) 3회 실행 — 같은 날 같은 머신·같은 실행 신원·같은 환경 변수"
+  },
+  "decisionRule": "after 값 >= before 값이면 유지(통과). after 값 < before 값이면 하락 — PTG1~PTG4 를 원문 줄로 되돌리고 다시 잰다. Account.kt 에 recordInterest 가 생기지 않은 회가 팔마다 2회 이상이면 판정 불가(통과 아님). 결과를 본 뒤 지표·회 수·과제 글을 바꾸지 않는다.",
+  "registered": "2026-11-29"
+}

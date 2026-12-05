@@ -4,7 +4,7 @@ Orchestrator가 읽어 다음 개발 대상을 선택하는 작업 목록.
 `$orchestrate` 실행 시 idle 상태면 이 파일의 미완료 항목을 제안한다.
 
 형식: `- [ ] 설명 | project: {프로젝트} | phase: {phase명} | priority: P{n}`
-완료 시: `- [x]` 로 변경 + `| done: YYYY-MM-DD | pr: #{n}` → TODO-DONE.md로 이동
+완료 시: `- [x]` 로 변경 + `| done: YYYY-MM-DD | pr: #{n}` — 완료 항목은 이 파일에 둔다(옛 TODO-DONE.md 는 docs/archive/ 로 동결)
 
 ---
 
@@ -68,7 +68,6 @@ Orchestrator가 읽어 다음 개발 대상을 선택하는 작업 목록.
     - 프론트엔드: `runChartAnalysis`, `fetchChartAnalysis`, `fetchAnalyzedSymbols` → `api-research`로 변경
 
 - [x] Python 서비스 DB 스키마 자동 생성 | project: quant-research | phase: service-role-refactor | priority: P0 | done: 2026-05-14
-  - Python 서비스가 사용하는 테이블은 Python 서비스가 직접 생성 (Kotlin Flyway 의존 금지)
   - quant-research / quant-ai lifespan 시작 시 `migrations/*.sql` 순서대로 자동 실행
   - `CREATE TABLE IF NOT EXISTS` 사용으로 멱등성 보장
   - 대상 테이블: `chart_analysis_result`, `analysis_request_queue`, `popular_symbols`
@@ -95,6 +94,41 @@ Orchestrator가 읽어 다음 개발 대상을 선택하는 작업 목록.
 
 ## trading-api
 
+### P1 — 돈·상태 결함 바로잡기 (감사 원장 A 갈래)
+
+- [ ] trading-api 돈·상태 결함 바로잡기 (체결 금액·잠금 해제·취소·멱등·수수료) | project: trading-api | phase: trading-api-money-state | priority: P1
+  - 상태: 계획 승인(2026-11-15), PR-A1 착수. 계획 `docs/features/running/trading-api-money-state/development-plan.md`, 진행 `state.md`
+  - 범위: PR-A1 체결 금액·최종 해제(#8 #127 #108) → A2 취소 해제(#253) → A3 KIS 접수 주문 취소 차단 → A4 멱등 → A5 수수료 → A6 조건부 보정. B·C·D 갈래는 이 항목 밖
+  - 원장 밖 관찰 O1~O3 은 DEC-08 로 다음 묶음. 아래 두 항목은 이 기능에서 미룬 별도 항목
+
+- [ ] KIS 체결 통지 경계 예외 범위 넓히기와 초과 수량 거부 범주 예외 정렬 | project: trading-api | phase: trading-api-money-state | priority: P1
+  - 출처: PR #53 3회차 리뷰 C3-01(막는 지적)·C3-02(`review/rereview-2.md`), 사람 결정 2026-11-22 «통과한 부분만 머지·나머지는 후속 PR»
+  - C3-01: `KisExecutionWebSocketManager` 통지 경계가 `IllegalArgumentException` 만 잡음. main 의 `Account.confirmBuy` 는 `LockedDepositInsufficientException` 을 던져, KIS 시장가 매수가 시세보다 비싸게 체결되면 세션이 끊기고 주문·체결 id 없는 로그만 남음. 경계에서 도메인 거부 전체를 잡아 id 와 기록하고 세션 유지, 잠금 부족 예외 시험 1건 추가
+  - C3-02: `Order.applyExecution` 초과 수량 거부가 `require`(IAE) — Account 처럼 범주 예외로 맞춤
+
+- [ ] 금액 열 자리수 확장 후속 (보고·평가·가격 열 점검과 V13 적용 절차) | project: trading-api | phase: trading-api-amount-column-scale | priority: P2
+  - 해소: 체결·잠금·원장·정산·포지션 매수 누적 금액 열은 PR-A1 에서 numeric(28,12)로 확장(리뷰 P-05·R2-N2·R2-N3, 사람 결정 2026-11-15)
+  - 남은 것: 보고용 사본 열(daily_balances.cash_balance 등)·평가 파생 열(positions.evaluation_amount·unrealized_pnl)은 저장 때 4자리로 반올림됨 — 돈인지 평가인지 사람 확인 후 확장 여부 결정
+  - 남은 것: 금액 필드가 소수 12자리까지 응답될 수 있음 — 다음 trading-web 주문·계좌 화면에서 표시 자리수 정리
+
+- [ ] 스키마 관리 방식 점검 (ddl-auto: create, Flyway 미사용) | project: trading-api | phase: trading-api-schema-management | priority: P1
+  - 발견(PR-A1, 열 확장 작업 중): trading-api 에 Flyway 의존성이 없고 application.yaml 이 `ddl-auto: create` 라 db/migration 의 V2~V13 SQL 은 자동 실행되지 않음. 운영에서 기동마다 스키마를 만드는 설정인지, 데이터가 유지되는 경로가 따로 있는지 사람이 확인 필요
+  - V13 열 확장은 기존 DB 에 수동 적용하는 스크립트로 둠
+
+- [ ] LOCAL 매도 대금이 예수금에 입금되지 않는 의심 결함 확인 (원장 밖 관찰 O5) | project: trading-api | phase: trading-api-local-sell-deposit | priority: P1
+  - 근거: 실제 PostgreSQL 통합 시험에서 LOCAL 매도 체결 뒤 예수금 증가분 0(원장 SELL_EXECUTE 는 30.0002). 포지션 원자 차감 쿼리(`applySellExecutionAtomically`, clearAutomatically)가 영속성 컨텍스트를 비운 뒤 `account.receiveSellProceeds` 가 분리된 엔티티를 바꿔 저장되지 않는 것으로 보임(기존 코드, PTD5)
+  - A1 범위 밖이라 고치지 않고 기록만 — 재현 시험부터 쓰고 고칠 것
+
+- [ ] ExecutionProcessor·주문 서비스 시험의 리포지토리 목 교체 (리뷰 P-14, 팀 TT7·T2) | project: trading-api | phase: trading-api-port-test-doubles | priority: P3
+  - 포트 도입(C 갈래) 뒤 리포지토리 목을 포트 가짜로 바꿈. 계획 §9 범위 밖
+
+- [ ] KIS 체결 통지 파싱 실패를 조용히 버리는 문제 (KisExecutionNoticeParser 의 runCatching, 리뷰 R2 형제) | project: trading-api | phase: trading-api-kis-notice-parse-log | priority: P3
+  - 파싱 못 한 통지가 기록 없이 null 로 사라짐(FH6). 비밀값을 싣지 않는 선에서 사유를 기록
+
+- [ ] trading-api 주문 오류 분류 정리 (AE19, DEC-07) | project: trading-api | phase: trading-api-order-errors | priority: P2
+  - 손댄 파일 Order.kt·OrderCommandService.kt 의 check·require 400 을 분류표대로(남의 주문 404, 취소 불가 상태 409, 수량 부족 409 등), #591 포지션 없음 조용히 건너뜀 포함
+  - 커밋 기록: `API-Errors-Deferred: backend/trading-api/src/main/kotlin/com/papertrading/api/domain/entity/order/Order.kt — 오류 분류 정리는 별도 항목`
+
 ### P0 — 포지션 청산 트리거 모델 리팩터링 ⚠️ 최우선
 
 - [x] PositionExitTrigger 단일 조건 모델 리팩터링 | project: trading-api | phase: position-exit-trigger-model-refactor | priority: P0 | done: 2026-05-19
@@ -112,6 +146,27 @@ Orchestrator가 읽어 다음 개발 대상을 선택하는 작업 목록.
   - 변경 범위: entity/migration/repository/querydsl/command/query/orchestrator/evaluator/order DTO/API/tests 전체 갱신
 
 ### P1
+
+- [ ] KIS·토스증권 다중 브로커 연동 | project: trading-api, collector-api | phase: multi-broker-kis-toss | priority: P1
+  - ✅ 계좌별 브로커 지정(계좌 하나 = 브로커 하나), 토스는 `TOSS_LIVE` 실계좌 모드
+  - ✅ 순서: 1) 토스 읽기 전용(시세·잔고·보유 REST) 2) 공통 브로커 계층으로 KIS 전면 리팩터링 3) 토스 시세 웹소켓·실주문
+  - 조사 문서: `docs/reference/2026-11-15-toss-open-api.md` · 기획: `docs/features/running/multi-broker-kis-toss/`
+
+- [ ] KIS 주문 취소·접수 타임아웃 결함 수정 | project: trading-api | phase: kis-order-cancel-timeout | priority: P1
+  - 우리 주문 취소가 KIS 취소를 부르지 않아 KIS에 살아 있는 주문의 잠금이 풀리고, 뒤 체결 통지가 버려짐(`OrderCommandService.kt:260-303`, `ExecutionProcessor.kt:100`)
+  - KIS 접수 타임아웃 뒤 우리 주문만 롤백되는데 KIS에는 접수됐을 수 있음(`BrokerOrderSubmitter.kt:54-66`·`KisOrderAdapter.kt:24-25`, 옛 `KisLiveOrderExecutor.kt:30-42` 는 step 11 에서 삭제)
+  - 자동 청산 재시도(`PositionExitTriggerOrchestrator.kt:170` `catch (Exception)`)가 `KIS_ORDER_RESULT_UNKNOWN` 도 같은 orderGroupId 로 최대 3회 재접수 → 실매도 중복 위험(step 11 재리뷰 R1-03, 코드는 안 고침)
+  - 출처: multi-broker-kis-toss 계획서 RISK-15, DEC-08 A(사용자 2026-11-16, 2단계는 동작 불변이라 따로 등록)
+
+- [ ] KIS 주문 응답·취소 요청 필드명 대조와 수정 | project: trading-api | phase: kis-order-field-names | priority: P1
+  - 주문 접수는 `output.ORNO`를 읽고 없으면 예외(`KisOrderRestClient.kt:64` `requireNotNull`), 취소 요청은 `ORGN_ORNO`(L76). 주문 조회(L112, L130)와 체결 통지 파서(`KisExecutionNoticeParser.kt:25`)는 `ODNO`
+  - 2차 자료(wikidocs, algolab 등)는 주문 응답 `ODNO`, 취소 요청 `ORGN_ODNO`. 맞다면 KIS 실주문 접수가 매번 예외로 롤백됨. 공식 저장소(koreainvestment/open-trading-api)와 실호출로 확인 필요(미확인)
+  - 같은 자료에 매수 tr_id가 `TTTC0012U`로 바뀌었다는 내용도 있어 tr_id도 함께 대조
+  - 출처: multi-broker-kis-toss step 8 특성화 시험 작성 중 발견(fixture는 지금 코드 동작대로 `ORNO`로 고정), 사용자 결정 2026-11-16 «공식 문서 대조 후 TODO 등록». 2단계는 동작 불변이라 고치지 않음
+
+- [ ] KIS 토큰 평문 저장 해소 | project: trading-api, collector-api | phase: kis-token-encryption | priority: P1
+  - `kis:token:{mode}`를 두 서비스가 평문으로 공유(`KisTokenManager.kt:85`, collector `KisTokenRedisStore.kt:12-21`). 토스 토큰 암호기(`AesGcmTokenCipher`)와 같은 형식으로 두 서비스를 함께 이전
+  - 출처: multi-broker-kis-toss 계획서 RISK-13, DEC-07 A(사용자 2026-11-16, 3단계 collector 토큰 공유 작업과 함께 검토)
 
 - [ ] 전략 실행 모드 설계 결정 | project: trading-api | phase: strategy-execution-mode-design | priority: P1
   - ✅ 실행 모드 3개 지원 결정: `KIS_LIVE` / `KIS_PAPER` / `LOCAL`
