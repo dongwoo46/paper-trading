@@ -12,9 +12,9 @@
 - docs/features/running/multi-broker-kis-toss/review/step8-rereview-1.md — 구속: 후속 R2-01·R2-02는 findings 원장 — 처분: 미룸(1단계·2단계 끝 정리 때)
 - docs/features/running/multi-broker-kis-toss/review/step8-code-review.md — 구속: 후속 C-02~C-10은 findings 원장(C-03 ORNO fixture 는 TODO 결함 수정 때 함께) — 처분: 미룸(TODO kis-order-field-names 착수 때)
 - docs/features/running/multi-broker-kis-toss/open-questions.md — 구속: FLAG-10·11·18, FLAG-04·05·07·08·09 가정 유지 — 처분: 넘김(§2 남음)
-- docs/reference/2026-11-15-toss-open-api.md — 구속: expires_in 크기 미확인(실호출 대조 몫) — 처분: 넘김(§2 남음)
+- docs/reference/2026-11-15-toss-open-api.md — 구속: expires_in 크기 미확인(실호출 대조 몫) — 처분: 끝(PR #63 8429c20, 86399초)
 - docs/adr/architecture.md — 구속: 없음 — 처분: 구속 없음(ADR-005 는 PR #57 로 갱신을 마친 결정 기록, 남은 조건 없음)
-- docs/features/running/multi-broker-kis-toss/steps/step-7.md — 구속: §5 8번 수동 실호출 대조 미완 — 처분: 넘김(§2 남음)
+- docs/features/running/multi-broker-kis-toss/steps/step-7.md — 구속: §5 8번 수동 실호출 대조 미완 — 처분: 끝(PR #63 8429c20, 완료 표시만 사람 판단 §4)
 
 ## 1. 목표 (무엇을 만들고 있었나)
 - GL1: KIS와 토스증권을 함께 쓰는 다중 브로커 연동 — 사람 «토스 연동  + kis 연동해야될거같아 왜냐하면 토스랑 kis 둘다 써야할거같아서» (2026-11-15)
@@ -40,11 +40,12 @@
   - PR #53(자금 상태 A1) 충돌 해소·머지 `486116c`: 사람 결정 «해소부터 머지까지»(11-15 «규칙 배선 뒤» 대기 결정 대체, money-state state.md §3 기록). 해소 `9fdbd37`(main 전수 when·진입부 거부 유지, PR 금액 계산 유지), 전체 92 xml 1216건 실패 0. 3회차 리뷰 막는 지적 C3-01(통지 경계가 IAE 만 잡음)은 사람 결정 «통과한 부분만 머지·나머지 후속 PR» → TODO P1 등록 `4539c89`
   - step 13 체결 입력 공통화: PR #61 머지 `9080505`. BrokerExecutionNotice 를 command 대신 port 패키지에(사람 결정, 설계 재승인 VDNG), ArchUnit 해결 30줄 제거·이름만 바뀐 9줄 재동결. 전체 93 xml 1218건 실패 0, 특성화 10건 무수정, 메인 인라인 리뷰 발견 0(사람 결정 «메인이 직접»)
   - 2단계(step 8~14) 코드 전부 main 에 들어감. 기능 완료 여부는 사람이 «아직 진행 중»으로 답함(done-ask 기록)
-- **완료(2026-11-23):** 1단계 수동 실호출 대조. accounts·broker-balance·prices 200, expires_in 86399초, 틀린 accountSeq 는 400 `TOSS_REQUEST_REJECTED`(S6-03 의 403 오안내 아님, 해지 계좌는 미확인). 기록은 step-7 §5·§6, state step 7 줄, feature-spec §10 실호출 행, reference 문서(미커밋)
+- **완료(2026-11-23):** 1단계 수동 실호출 대조. accounts·broker-balance·prices 200, expires_in 86399초, 틀린 accountSeq 는 400 `TOSS_REQUEST_REJECTED`(S6-03 의 403 오안내 아님, 해지 계좌는 미확인). 기록은 step-7 §5·§6, state step 7 줄, feature-spec §10 실호출 행, reference 문서. 이어서 orderbook·candles(1d·1m·nextBefore 다음 페이지)도 200. 토스 공식 MCP 는 여전히 없음(커뮤니티 tossinvest-mcp 는 실주문 가능, tossinvest-openapi-mcp 는 문서 탐색용). PR #63 머지 `8429c20`(사람 «CI 끝나면 머지», head worktree 미추적 훅 산출물 9개는 사람 결정 «남긴 채 1회 허용»)
 - **진행 중:** 없음
 - **남음:**
-  - 실호출 대조 기록 문서 4개 커밋·PR(이 worktree 미커밋)
   - step 7 완료 표시는 사람 판단
+  - 3단계(토스 웹소켓 시세 등, 실주문 제외) 계획은 사람이 착수를 정할 때. 토스 웹소켓 제약: 계정당 연결 2개, 연결당 구독 100건, 체결·호가 LOSSY
+  - 로컬 실호출 환경: 메인 `backend/trading-api/.env` 에 TOSS_* 4개 들어 있음(사람 입력), compose postgres·redis 는 정지, 로컬 DB 에 TOSS_LIVE 계좌 id 1(seq 1)·id 2(seq 999, S6-03 대조용)
   - TODO P1: KIS 체결 통지 경계 예외 범위(C3-01)·초과 수량 거부 범주 예외(C3-02) — trading-api-money-state 기능 몫
   - 옛 worktree 정리: `.worktrees/multi-broker-kis-toss`(다른 세션 미커밋 2건 있음, 건드리지 말 것), `.worktrees/multi-broker-kis-toss-phase1`(옛 인계문서 정리 뒤). 이 worktree(phase2)는 지금 브랜치 feature/multi-broker-kis-toss-step13(= main), 미추적 훅 산출물 3건만 남음
   - step 13 완료 표시·2단계 끝 정리(R2-01·R2-02 원장)는 사람 판단
@@ -60,8 +61,8 @@
 - 리뷰 후속 후보는 원장으로만 넘기고 고침 라운드에 넣지 않음
 
 ## 4. 다음 첫 행동
-이어받기 한 줄: 실호출 기록 커밋·PR
-- 다음 첫 행동: 실호출 대조는 2026-11-23 끝남. 이 worktree 미커밋 문서 4개(step-7·state·feature-spec·reference)를 main 기준 새 브랜치로 커밋·PR(git-conventions) · 섬김: GL1
+이어받기 한 줄: step 7 완료 확인 → 3단계 착수 결정
+- 다음 첫 행동: 1단계 실호출 대조는 PR #63(`8429c20`)으로 끝남. 사람에게 step 7 완료 표시와 3단계(토스 웹소켓 시세, 실주문 제외) 착수 여부를 팝업으로 묻고, 착수면 tech-planning 으로 development-plan §5 3단계를 다시 잡음(설계 재승인 필요) · 섬김: GL1
 - C3-01·C3-02 후속 PR 은 trading-api-money-state 기능에서(TODO P1) · 섬김: GL2
 
 ## 5. 주의·함정
